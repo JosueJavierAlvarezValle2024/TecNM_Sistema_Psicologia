@@ -102,6 +102,15 @@ CREATE TABLE employees (
 
 CREATE INDEX ix_employees_department_id ON employees (department_id);
 
+CREATE TABLE psychologists (
+    person_id uuid NOT NULL,
+    license_number varchar(30),
+    specialty varchar(160),
+    is_active boolean NOT NULL DEFAULT true,
+    CONSTRAINT pk_psychologists PRIMARY KEY (person_id),
+    CONSTRAINT fk_psychologists_employees FOREIGN KEY (person_id) REFERENCES employees(person_id) ON DELETE RESTRICT
+);
+
 CREATE TABLE users (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     person_id uuid NOT NULL,
@@ -113,7 +122,7 @@ CREATE TABLE users (
     CONSTRAINT uq_users_username UNIQUE (username),
     CONSTRAINT uq_users_person_id UNIQUE (person_id),
     CONSTRAINT pk_users PRIMARY KEY (id),
-    CONSTRAINT ck_users_role CHECK (role IN ('Admin', 'User')),
+    CONSTRAINT ck_users_role CHECK (role IN ('Admin', 'User', 'Psychologist')),
     CONSTRAINT ck_users_username CHECK (username = lower(btrim(username)) AND length(username) > 0),
     CONSTRAINT fk_users_people FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE RESTRICT
 );

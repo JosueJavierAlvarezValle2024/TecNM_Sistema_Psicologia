@@ -14,4 +14,5 @@ public sealed class Employee
     public string? ProfessionalLicense { get; set; }
     public Person Person { get; set; } = null!;
     public Department Department { get; set; } = null!;
+    public Psychologist? Psychologist { get; set; }
 }

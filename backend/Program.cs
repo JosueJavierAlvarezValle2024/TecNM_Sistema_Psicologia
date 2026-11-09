@@ -9,6 +9,7 @@ using TecNM.Api.Core.Entities;
 using TecNM.Api.Data;
 using TecNM.Api.Modules.Auth;
 using TecNM.Api.Modules.People;
+using TecNM.Api.Modules.Psychologists;
 
 const string FrontendCors = "Frontend";
 
@@ -77,6 +78,7 @@ builder.Services.AddControllers();
 builder.Services.AddDbContext<TecNMDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<PeopleService>();
+builder.Services.AddScoped<PsychologistsService>();
 builder.Services.AddScoped<PasswordHasher<User>>();
 builder.Services.AddSingleton(jwtSettings);
 builder.Services.AddCors(options => options.AddPolicy(FrontendCors, policy =>

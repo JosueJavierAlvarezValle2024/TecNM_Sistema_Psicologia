@@ -8,7 +8,8 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO departments (id, code, name, is_active) VALUES
     ('40000000-0000-4000-8000-000000000001', 'SISTEMAS', 'Sistemas y Computación', true),
-    ('40000000-0000-4000-8000-000000000002', 'ESCOLARES', 'Servicios Escolares', true)
+    ('40000000-0000-4000-8000-000000000002', 'ESCOLARES', 'Servicios Escolares', true),
+    ('40000000-0000-4000-8000-000000000003', 'PSICOLOGIA', 'Departamento de Psicología', true)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO people (id, first_name, last_name, second_last_name, institutional_email, personal_email, birth_date, birth_place, sex, nationality, curp, rfc, phone, mobile_phone, street, address_number, neighborhood, postal_code, city, state, country, emergency_contact_name, emergency_contact_phone, emergency_contact_relationship) VALUES
@@ -17,7 +18,8 @@ INSERT INTO people (id, first_name, last_name, second_last_name, institutional_e
     ('20000000-0000-4000-8000-000000000003', 'Laura', 'Hernández', 'Torres', 'docente@tecnm.example', 'docente@correo.example', '1982-06-20', 'Monclova, Coahuila', 'Mujer', 'Mexicana', 'XEXX820620HNEXXX03', 'XEXX820620003', '000-000-0000', '000-000-0003', 'Calle de Prueba', '30', 'Colonia Demostración', '25700', 'Monclova', 'Coahuila', 'México', 'Contacto Ficticio 3', '000-000-0093', 'Familiar'),
     ('20000000-0000-4000-8000-000000000004', 'Carlos', 'Sánchez', 'Díaz', 'administrativo@tecnm.example', 'administrativo@correo.example', '1988-02-12', 'Monclova, Coahuila', 'Hombre', 'Mexicana', 'XEXX880212HNEXXX04', 'XEXX880212004', '000-000-0000', '000-000-0004', 'Calle de Prueba', '40', 'Colonia Demostración', '25700', 'Monclova', 'Coahuila', 'México', 'Contacto Ficticio 4', '000-000-0094', 'Familiar'),
     ('20000000-0000-4000-8000-000000000005', 'Elena', 'Ramírez', 'Flores', 'admin@tecnm.example', 'admin@correo.example', '1985-08-09', 'Monclova, Coahuila', 'Mujer', 'Mexicana', 'XEXX850809HNEXXX05', 'XEXX850809005', '000-000-0000', '000-000-0005', 'Calle de Prueba', '50', 'Colonia Demostración', '25700', 'Monclova', 'Coahuila', 'México', 'Contacto Ficticio 5', '000-000-0095', 'Familiar'),
-    ('20000000-0000-4000-8000-000000000006', 'Alex', 'Moreno', 'Vega', 'mixto@tecnm.example', 'mixto@correo.example', '1996-01-25', 'Monclova, Coahuila', 'No especificado', 'Mexicana', 'XEXX960125HNEXXX06', 'XEXX960125006', '000-000-0000', '000-000-0006', 'Calle de Prueba', '60', 'Colonia Demostración', '25700', 'Monclova', 'Coahuila', 'México', 'Contacto Ficticio 6', '000-000-0096', 'Familiar')
+    ('20000000-0000-4000-8000-000000000006', 'Alex', 'Moreno', 'Vega', 'mixto@tecnm.example', 'mixto@correo.example', '1996-01-25', 'Monclova, Coahuila', 'No especificado', 'Mexicana', 'XEXX960125HNEXXX06', 'XEXX960125006', '000-000-0000', '000-000-0006', 'Calle de Prueba', '60', 'Colonia Demostración', '25700', 'Monclova', 'Coahuila', 'México', 'Contacto Ficticio 6', '000-000-0096', 'Familiar'),
+    ('20000000-0000-4000-8000-000000000007', 'Patricia', 'Gómez', 'Reyes', 'psicologo@tecnm.example', 'psicologo@correo.example', '1990-04-18', 'Monclova, Coahuila', 'Mujer', 'Mexicana', 'XEXX900418HNEXXX07', 'XEXX900418007', '000-000-0000', '000-000-0007', 'Calle de Prueba', '70', 'Colonia Demostración', '25700', 'Monclova', 'Coahuila', 'México', 'Contacto Ficticio 7', '000-000-0097', 'Familiar')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO students (person_id, student_number, program_id, admission_year, admission_term, generation, modality, curriculum_code, specialty, status, is_enrolled) VALUES
@@ -30,7 +32,12 @@ INSERT INTO employees (person_id, employee_number, department_id, job_title, hir
     ('20000000-0000-4000-8000-000000000003', 'D0003', '40000000-0000-4000-8000-000000000001', 'Docente de tiempo completo', '2010-08-16', true, true, false, 'Maestría en Ciencias de la Computación', 'DEMO-0003'),
     ('20000000-0000-4000-8000-000000000004', 'A0004', '40000000-0000-4000-8000-000000000002', 'Auxiliar de servicios escolares', '2018-02-01', true, false, true, NULL, NULL),
     ('20000000-0000-4000-8000-000000000005', 'A0005', '40000000-0000-4000-8000-000000000002', 'Responsable del padrón institucional', '2015-01-12', true, false, true, NULL, NULL),
-    ('20000000-0000-4000-8000-000000000006', 'D0006', '40000000-0000-4000-8000-000000000001', 'Docente y apoyo administrativo', '2021-08-16', true, true, true, 'Ingeniería en Sistemas Computacionales', 'DEMO-0006')
+    ('20000000-0000-4000-8000-000000000006', 'D0006', '40000000-0000-4000-8000-000000000001', 'Docente y apoyo administrativo', '2021-08-16', true, true, true, 'Ingeniería en Sistemas Computacionales', 'DEMO-0006'),
+    ('20000000-0000-4000-8000-000000000007', 'P0007', '40000000-0000-4000-8000-000000000003', 'Psicóloga institucional', '2019-03-01', true, false, true, 'Maestría en Psicología Clínica', 'PSIC-0007')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO psychologists (person_id, license_number, specialty, is_active) VALUES
+    ('20000000-0000-4000-8000-000000000007', 'CED-9876543', 'Psicología clínica infantojuvenil', true)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO users (id, person_id, username, password, role, is_active) VALUES
@@ -39,7 +46,8 @@ INSERT INTO users (id, person_id, username, password, role, is_active) VALUES
     ('10000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000003', 'docente', 'AQAAAAIAAYagAAAAEFpEn0QyTEs/Aqh2VIweMaDXiG/RJgDAWMurahuTSrRC774QNht478pbOsadRvJxTQ==', 'User', true),
     ('10000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000004', 'administrativo', 'AQAAAAIAAYagAAAAEFpVMnjeaSBXncsiA6Ymg3/9cmkQBkEokvDKMgjx1+XayL4+7PLHLMyeJyYFf3OgKQ==', 'User', true),
     ('10000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000005', 'admin', 'AQAAAAIAAYagAAAAENt7vunkBSkIiczP+JnIM0uzj+gzVo9+nqTszZO3cXjzB30wUj5ksjT6YUB4675G7Q==', 'Admin', true),
-    ('10000000-0000-4000-8000-000000000006', '20000000-0000-4000-8000-000000000006', 'mixto', 'AQAAAAIAAYagAAAAEDkpjYANBJRyh55THsi9tIFJuGApq/73LXjJDUcmgQmmuljSEtu93bgIZAVeFYUBnw==', 'User', true)
+    ('10000000-0000-4000-8000-000000000006', '20000000-0000-4000-8000-000000000006', 'mixto', 'AQAAAAIAAYagAAAAEDkpjYANBJRyh55THsi9tIFJuGApq/73LXjJDUcmgQmmuljSEtu93bgIZAVeFYUBnw==', 'User', true),
+    ('10000000-0000-4000-8000-000000000007', '20000000-0000-4000-8000-000000000007', 'psicologo', 'AQAAAAIAAYagAAAAEFpEn0QyTEs/Aqh2VIweMaDXiG/RJgDAWMurahuTSrRC774QNht478pbOsadRvJxTQ==', 'Psychologist', true)
 ON CONFLICT DO NOTHING;
 
 COMMIT;

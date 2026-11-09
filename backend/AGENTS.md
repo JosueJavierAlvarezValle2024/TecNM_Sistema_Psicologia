@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Mantener padrón institucional .NET 10 con PostgreSQL. Slices activos: autenticación local y consulta de personas. JWT institucional en cookies seguras.
+Mantener padrón institucional .NET 10 con PostgreSQL. Slices activos: autenticación local, consulta de personas y ficha de psicólogos. JWT institucional en cookies seguras.
 
 ## Lectura obligatoria
 
@@ -53,6 +53,9 @@ Prueba de humo prevista: `curl` con cookie jar sobre HTTPS. Debe cubrir login in
 - [`Modules/People/`](./Modules/People/): consulta institucional por UUID o identificador; [spec](./Modules/People/specs/people.spec.md).
 - [Modelo institucional](../specs/people.spec.md): personas, cuentas y fichas; [auditoría histórica](../docs/legacy-database-review.md).
 
-- Solo Auth y People contienen lógica de negocio activa. Planes antiguos de Referrals/Metrics/Compliance están archivados en `docs/legacy-service-specs/`, fuera de este servicio.
+- [`Modules/Psychologists/`](./Modules/Psychologists/): ficha propia del psicólogo en sesión; [spec](./Modules/Psychologists/specs/psychologists.spec.md).
+- [Contrato de psicólogos](../specs/psychologists.spec.md): rol `Psychologist`, tabla `psychologists`, base para agenda y expediente clínico (fases siguientes).
+
+- Solo Auth, People y Psychologists contienen lógica de negocio activa. Planes antiguos de Referrals/Metrics/Compliance están archivados en `docs/legacy-service-specs/`, fuera de este servicio.
 
 - [Arranque Docker](../specs/docker.spec.md): un Compose, contenedores separados, PostgreSQL privado y puertos comprobados. `bash scripts/setup-dev.sh` inicia todo.

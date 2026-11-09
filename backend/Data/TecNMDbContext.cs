@@ -11,6 +11,7 @@ public sealed class TecNMDbContext(DbContextOptions<TecNMDbContext> options) : D
     public DbSet<Student> Students => Set<Student>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<Psychologist> Psychologists => Set<Psychologist>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -121,6 +122,15 @@ public sealed class TecNMDbContext(DbContextOptions<TecNMDbContext> options) : D
         employees.HasOne(item => item.Person).WithOne(item => item.Employee).HasForeignKey<Employee>(item => item.PersonId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_employees_people");
         employees.HasOne(item => item.Department).WithMany().HasForeignKey(item => item.DepartmentId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_employees_departments");
         employees.HasIndex(item => item.DepartmentId).HasDatabaseName("ix_employees_department_id");
+
+        var psychologists = modelBuilder.Entity<Psychologist>();
+        psychologists.ToTable("psychologists");
+        psychologists.HasKey(item => item.PersonId).HasName("pk_psychologists");
+        psychologists.Property(item => item.PersonId).HasColumnName("person_id").IsRequired();
+        psychologists.Property(item => item.LicenseNumber).HasColumnName("license_number").HasMaxLength(30);
+        psychologists.Property(item => item.Specialty).HasColumnName("specialty").HasMaxLength(160);
+        psychologists.Property(item => item.IsActive).HasColumnName("is_active").HasDefaultValue(true).IsRequired();
+        psychologists.HasOne(item => item.Employee).WithOne(item => item.Psychologist).HasForeignKey<Psychologist>(item => item.PersonId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_psychologists_employees");
 
         var users = modelBuilder.Entity<User>();
         users.ToTable("users", table =>
