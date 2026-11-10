@@ -742,11 +742,15 @@ public string AssignGroup(List<AssessmentResult> results)
 - Insertar psicólogos de prueba
 
 **Backend (`Modules/Psychologists/`):**
-- Extender `GET /api/auth/me` para incluir datos del psicólogo
-- Middleware de autorización `[Authorize(Roles = "Psychologist")]`
+- `GET /api/auth/me` **no se modifica**: solo devuelve el nuevo valor posible de `role` (`"Psychologist"`). Decisión de la spec (`specs/psychologists.spec.md`): el contrato de autenticación es compartido y no se cambia.
+- `GET /api/psychologists/me` devuelve la ficha del psicólogo en sesión (ficha + empleado + persona). Respuestas: `200` ficha propia · `401` sin sesión · `403` rol distinto de `Psychologist` · `404` rol `Psychologist` sin ficha vigente.
+- Autorización por rol `Psychologist` (el endpoint nunca acepta un `personId` ajeno).
+- **Estado:** backend implementado (checkpoint fase 0-1). Pendiente: verificar compilación y pruebas de humo (200/401/403/404).
 
-**Frontend (`psychologist-dashboard/`):**
+**Frontend (`psychologist-dashboard/`) — pendiente:**
+- Spec del módulo (en SDD va antes del código)
 - Guard de ruta: si rol = `Psychologist` → redirige al dashboard del psicólogo
+- Vista del dashboard (usa `GET /api/psychologists/me` para los datos del psicólogo)
 - Layout con sidebar de navegación
 
 ---
