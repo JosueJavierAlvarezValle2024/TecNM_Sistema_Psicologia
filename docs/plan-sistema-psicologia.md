@@ -870,6 +870,9 @@ El repositorio tiene reglas estrictas que **debemos respetar**:
 - [ ] Confirmar si la **Escala de Estrés** y el **C-SSRS** mencionados en el documento SOMOS también deben implementarse (no se proporcionaron formatos)
 - [ ] Lista de requerimientos adicionales del departamento (mencionada por Josue pero aún pendiente)
 - [ ] ¿El CRIES-8 se aplica solo cuando el alumno reportó un evento traumático, o es parte de la batería regular?
+- [ ] **Flujo original de clasificación.** La idea inicial era: encuesta de clasificación → el alumno cae en un grupo (A/B/C/D) → **según su grupo** se le aplican las pruebas para detectar alguna enfermedad o discapacidad. El plan v2 funciona al revés (los 5 instrumentos determinan el grupo). Confirmar con el departamento cuál es el flujo real, porque cambia el diseño de las Fases 3 y 4.
+- [ ] ¿Hay **encuestas distintas por carrera** o son las mismas para todos los alumnos?
+- [ ] **Roles exactos de los psicólogos:** ¿todos tienen los mismos permisos o hay roles distintos (por ejemplo, un coordinador que ve a todos los alumnos)?
 
 ---
 
