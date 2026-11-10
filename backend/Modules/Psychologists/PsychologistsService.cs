@@ -16,7 +16,7 @@ public sealed class PsychologistsService(TecNMDbContext dbContext)
             .Include(item => item.Employee).ThenInclude(item => item.Person)
             .Include(item => item.Employee).ThenInclude(item => item.Department)
             .AsNoTracking()
-            .SingleOrDefaultAsync(item => item.PersonId == personId, cancellationToken);
+            .SingleOrDefaultAsync(item => item.PersonId == personId && item.IsActive, cancellationToken);
         if (psychologist is null) return null;
 
         var employee = psychologist.Employee;
