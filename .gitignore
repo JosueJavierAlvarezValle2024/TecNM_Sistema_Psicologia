@@ -68,3 +68,6 @@ Thumbs.db
 
 # Python helper caches
 __pycache__/
+
+# Temporary local test files (curl cookie jars, may contain session tokens)
+cookies.txt
