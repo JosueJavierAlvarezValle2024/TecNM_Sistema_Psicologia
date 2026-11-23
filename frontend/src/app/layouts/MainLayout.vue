@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterView } from 'vue-router'
-import { LogoutButton } from '../../modules/auth'
+import { LogoutButton, useCurrentUser } from '../../modules/auth'
 import { UiHeader, UiShell, UiSidebar, UiToggle } from '../../shared/components'
 import { useTheme } from '../../shared/composables/useTheme'
-import { headerNavigation, mainLayoutConfig, sidebarNavigation } from './mainLayout.config'
+import { getSidebarNavigation, headerNavigation, mainLayoutConfig } from './mainLayout.config'
 
 const { dark } = useTheme()
+const { currentUser } = useCurrentUser()
+const sidebarItems = computed(() => getSidebarNavigation(currentUser.value?.role))
 </script>
 
 <template>
@@ -17,7 +20,7 @@ const { dark } = useTheme()
       </UiHeader>
     </template>
     <template #sidebar>
-      <UiSidebar v-bind="mainLayoutConfig.sidebar" :items="sidebarNavigation" note="Identidad institucional. Excelencia técnica. Solidez académica.">
+      <UiSidebar v-bind="mainLayoutConfig.sidebar" :items="sidebarItems" note="Identidad institucional. Excelencia técnica. Solidez académica.">
         <UiToggle v-if="!mainLayoutConfig.showHeader" v-model="dark" type="switch" label="Modo oscuro" />
         <LogoutButton />
       </UiSidebar>

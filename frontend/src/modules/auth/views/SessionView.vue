@@ -11,6 +11,9 @@ const isLoading = ref(false)
 const statusLabels: Record<string, string> = {
   Active: 'Vigente', TemporaryLeave: 'Baja temporal', Withdrawn: 'Baja definitiva', Graduated: 'Egresado',
 }
+const roleLabels: Record<string, string> = {
+  Admin: 'Administrador del sistema', Psychologist: 'Psicólogo', User: 'Usuario',
+}
 type Field = [string, string | number | boolean | null | undefined]
 type Section = { id: string; title: string; fields: Field[] }
 const display = (value: Field[1]): string =>
@@ -27,7 +30,7 @@ const sections = computed<Section[]>(() => {
   const result: Section[] = [
     { id: 'cuenta', title: 'Cuenta institucional', fields: [
       ['ID de persona', p.id], ['ID de cuenta', account.id], ['Usuario', account.username],
-      ['Correo institucional', account.email], ['Permiso de cuenta', account.role === 'Admin' ? 'Administrador del sistema' : 'Usuario'],
+      ['Correo institucional', account.email], ['Permiso de cuenta', roleLabels[account.role] ?? 'Usuario'],
       ['Acceso habilitado', account.isActive],
       ['Cuenta creada', new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(account.createdAt))],
     ] },

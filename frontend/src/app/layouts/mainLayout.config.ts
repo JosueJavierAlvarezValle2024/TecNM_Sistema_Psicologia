@@ -1,3 +1,4 @@
+import type { UserRole } from '../../modules/auth'
 import type { BrandOptions, NavigationItem } from '../../shared/components/navigation'
 
 // Cambiar estas opciones por aplicación. Header y sidebar son independientes.
@@ -19,3 +20,12 @@ export const sidebarNavigation: NavigationItem[] = [
   { label: 'Domicilio', to: '/#domicilio' },
   { label: 'Emergencia', to: '/#emergencia' },
 ]
+
+const psychologistSidebarNavigation: NavigationItem[] = [
+  { label: 'Panel', to: { name: 'psychologist-dashboard' } },
+  { label: 'Mi información', to: '/' },
+]
+
+export function getSidebarNavigation(role?: UserRole): NavigationItem[] {
+  return role === 'Psychologist' ? psychologistSidebarNavigation : sidebarNavigation
+}

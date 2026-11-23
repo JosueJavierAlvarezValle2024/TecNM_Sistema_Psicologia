@@ -1,0 +1,111 @@
+<script setup lang="ts">
+import { isAxiosError } from 'axios'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { UiAlert, UiBadge, UiBasePage, UiButton, UiCard, UiLayout } from '../../../shared/components'
+import { getMyProfile } from '../api/psychologistsApi'
+import type { PsychologistResponse } from '../types/psychologist'
+
+type Field = [string, string | null | undefined]
+type Section = { id: string; title: string; fields: Field[] }
+
+const router = useRouter()
+const profile = ref<PsychologistResponse | null>(null)
+const isLoading = ref(false)
+const isNotFound = ref(false)
+const errorMessage = ref('')
+
+const NOT_REGISTERED = 'No registrado'
+const display = (value: Field[1]): string => (value ? value : NOT_REGISTERED)
+
+function civilDate(value: string | null): string | null {
+  if (!value) return null
+  const [year, month, day] = value.split('-')
+  return `${day}/${month}/${year}`
+}
+
+const sections = computed<Section[]>(() => {
+  if (!profile.value) return []
+  const p = profile.value
+  return [
+    { id: 'professional', title: 'Ficha profesional', fields: [
+      ['Cédula profesional', p.licenseNumber], ['Especialidad', p.specialty],
+      ['Correo institucional', p.institutionalEmail],
+    ] },
+    { id: 'institutional', title: 'Datos institucionales', fields: [
+      ['Número de empleado', p.employee.employeeNumber], ['Puesto', p.employee.jobTitle],
+      ['Departamento', p.employee.department.name], ['Fecha de ingreso', civilDate(p.employee.hireDate)],
+    ] },
+  ]
+})
+
+async function loadProfile(): Promise<void> {
+  if (isLoading.value) return
+  isLoading.value = true
+  isNotFound.value = false
+  errorMessage.value = ''
+  try {
+    profile.value = await getMyProfile()
+  } catch (error) {
+    profile.value = null
+    const status = isAxiosError(error) ? error.response?.status : undefined
+    // 401: el interceptor de http.ts ya redirige al login; aquí no se muestra nada.
+    if (status === 403) await router.replace({ name: 'session' })
+    else if (status === 404) isNotFound.value = true
+    else if (status !== 401)
+      errorMessage.value = 'No fue posible consultar tu ficha. Verifica tu conexión e intenta nuevamente.'
+  } finally {
+    isLoading.value = false
+  }
+}
+
+onMounted(loadProfile)
+</script>
+
+<template>
+  <UiBasePage
+    fluid
+    :title="profile ? profile.name : 'Panel del psicólogo'"
+    :description="profile ? `Panel del psicólogo · ${profile.employee.department.name}` : 'Consulta tu ficha profesional.'"
+  >
+    <template #actions>
+      <UiButton variant="secondary" :loading="isLoading" :disabled="isLoading" @click="loadProfile">
+        {{ errorMessage ? 'Reintentar' : 'Actualizar información' }}
+      </UiButton>
+    </template>
+    <UiLayout kind="stack" :aria-busy="isLoading">
+      <div role="status" aria-live="polite">
+        <UiAlert v-if="isLoading" tone="info" title="Consultando tu ficha profesional…" />
+        <UiAlert v-else-if="isNotFound" tone="warning" title="Ficha no vigente">
+          Tu cuenta tiene el permiso de psicólogo, pero no tiene una ficha vigente. Contacta al administrador del sistema.
+        </UiAlert>
+        <UiAlert v-else-if="errorMessage" tone="danger" :title="errorMessage" />
+      </div>
+      <template v-if="profile && !isLoading">
+        <UiLayout kind="row" aria-label="Estado de la ficha">
+          <UiBadge tone="info">Psicólogo(a)</UiBadge>
+          <UiBadge tone="success">Ficha vigente</UiBadge>
+        </UiLayout>
+        <UiCard v-for="section in sections" :id="section.id" :key="section.id" :title="section.title">
+          <dl class="identity-list">
+            <div v-for="[label, value] in section.fields" :key="label">
+              <dt>{{ label }}</dt>
+              <dd :class="{ 'is-empty': !value }">{{ display(value) }}</dd>
+            </div>
+          </dl>
+        </UiCard>
+      </template>
+    </UiLayout>
+  </UiBasePage>
+</template>
+
+<style scoped>
+.identity-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.identity-list > div { min-width: 0; padding: 12px 16px; border-top: 1px solid var(--color-border-light); }
+.identity-list dt { color: var(--color-gray-600); font-size: 0.875rem; }
+.identity-list dd { margin: 4px 0 0; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.identity-list dd.is-empty { color: var(--color-text-muted); }
+@media (max-width: 640px) {
+  .identity-list { grid-template-columns: 1fr; }
+}
+</style>

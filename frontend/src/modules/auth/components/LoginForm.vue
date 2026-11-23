@@ -47,13 +47,14 @@ async function submit(): Promise<void> {
   isSubmitting.value = true
 
   try {
-    await login({ username: username.value.trim(), password: password.value })
+    const user = await login({ username: username.value.trim(), password: password.value })
 
     const redirect = route.query.redirect
+    const defaultDestination = user.role === 'Psychologist' ? '/psychologist' : '/'
     const destination =
       typeof redirect === 'string' && /^\/(?!\/)/.test(redirect)
         ? redirect
-        : '/'
+        : defaultDestination
 
     await router.replace(destination)
   } catch (error) {

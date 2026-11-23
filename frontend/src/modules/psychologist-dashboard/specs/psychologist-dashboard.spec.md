@@ -39,6 +39,7 @@ No cambian: `http.ts`, `UiShell`, `UiSidebar`, `global.css`, `AGENTS.md`, backen
 - Estado en memoria a nivel de módulo (un `ref`), sin Pinia ni `localStorage`.
 - `setCurrentUser(user)` y `clearCurrentUser()`.
 - `ensureCurrentUser()`: devuelve el usuario en memoria; si no hay y la sesión está vigente, llama `GET /auth/me`. Reutiliza la petición en curso para no duplicarla.
+- Llama a `/auth/me` directo con `http` (no con `me()` de `authApi`) para evitar una importación circular, porque `authApi` importa este composable.
 - `login` lo llena; `logout` lo vacía. Si `session_exp` ya no es vigente, el guard lo vacía.
 
 ## Guard (`router.beforeEach`)
@@ -73,7 +74,7 @@ Al montar llama `getMyProfile()`. `isLoading` bloquea reentrada (`if (isLoading.
 | --- | --- |
 | Cargando | `UiAlert info`: "Consultando tu ficha profesional…". `aria-busy` en el contenedor. |
 | `200` | Fila de `UiBadge` y dos `UiCard` (abajo). |
-| `404` | `UiAlert warning`: "Tu cuenta tiene el permiso de psicólogo, pero no tiene una ficha vigente. Contacta al administrador del sistema." Sin tarjetas. Sin estado "Ficha inactiva": una ficha de baja es también `404`. |
+| `404` | `UiAlert warning` con título "Ficha no vigente": "Tu cuenta tiene el permiso de psicólogo, pero no tiene una ficha vigente. Contacta al administrador del sistema." Sin tarjetas. Sin estado "Ficha inactiva": una ficha de baja es también `404`. |
 | `403` | Redirige a `/` (el rol cambió). |
 | `401` (sesión vencida estando en el panel) | Redirige a `login`. Lo hace el interceptor de `http.ts`: limpia el marcador `session_exp` y va a `login`. La vista no muestra alerta de error ni deja contenido de la ficha en pantalla; el `catch` de la vista ignora el `401` para no pisar la redirección. |
 | Red o `5xx` | `UiAlert danger`: "No fue posible consultar tu ficha. Verifica tu conexión e intenta nuevamente." El botón del encabezado pasa a "Reintentar" y se deshabilita mientras carga. |
