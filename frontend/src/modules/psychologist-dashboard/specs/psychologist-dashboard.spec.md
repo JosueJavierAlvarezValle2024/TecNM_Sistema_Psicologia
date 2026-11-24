@@ -31,6 +31,10 @@ Contrato de API: [specs/psychologists.spec.md](../../../../../specs/psychologist
 
 No cambian: `http.ts`, `UiShell`, `UiSidebar`, `global.css`, `AGENTS.md`, backend ni contratos.
 
+## Citas de hoy (Fase 2)
+
+Desde la Fase 2 el panel incluye una tarjeta "Citas de hoy" arriba de la ficha (detalle en la [spec de citas](../../appointments/specs/appointments.spec.md)). Es solo lectura (`AppointmentList` con `readonly`) y un botón "Ver agenda" lleva a `/agenda`. Se consulta con `GET /appointments/today` aparte de la ficha: si una falla, la otra se muestra igual; 401, 403 y 404 los atiende la consulta de la ficha, y la tarjeta se oculta cuando hay `404`. El botón del encabezado ("Actualizar información" o "Reintentar") recarga ambas consultas y se deshabilita mientras cualquiera está cargando. El resto del panel (ficha, estados y guard) no cambia.
+
 ## Sesión y rol
 
 `session_exp` solo dice si hay sesión; `auth_token` es httpOnly. El rol se obtiene de `UserResponse.role`.

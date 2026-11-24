@@ -1,6 +1,7 @@
 import { isAxiosError } from 'axios'
 import { createRouter, createWebHistory } from 'vue-router'
 
+import { appointmentRoutes } from '../../modules/appointments'
 import { authRoutes, authenticatedAuthRoutes, useCurrentUser } from '../../modules/auth'
 import type { UserRole } from '../../modules/auth'
 import { psychologistRoutes } from '../../modules/psychologist-dashboard'
@@ -24,7 +25,7 @@ const router = createRouter({
       path: '/',
       component: () => import('../layouts/MainLayout.vue'),
       meta: { requiresAuth: true },
-      children: [...authenticatedAuthRoutes, ...psychologistRoutes],
+      children: [...authenticatedAuthRoutes, ...psychologistRoutes, ...appointmentRoutes],
     },
   ],
   scrollBehavior(to, _from, savedPosition) {
@@ -67,6 +68,7 @@ router.beforeEach(async (to) => {
 const routeTitles: Record<string, string> = {
   login: 'Acceso institucional | TecNM',
   'psychologist-dashboard': 'Panel del psicólogo | TecNM',
+  agenda: 'Agenda | TecNM',
 }
 
 router.afterEach((to) => {

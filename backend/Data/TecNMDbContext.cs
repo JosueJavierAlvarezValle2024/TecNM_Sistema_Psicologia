@@ -12,6 +12,7 @@ public sealed class TecNMDbContext(DbContextOptions<TecNMDbContext> options) : D
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Psychologist> Psychologists => Set<Psychologist>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -149,6 +150,30 @@ public sealed class TecNMDbContext(DbContextOptions<TecNMDbContext> options) : D
         users.HasIndex(item => item.Username).IsUnique().HasDatabaseName("uq_users_username");
         users.HasIndex(item => item.PersonId).IsUnique().HasDatabaseName("uq_users_person_id");
         users.HasOne(item => item.Person).WithOne().HasForeignKey<User>(item => item.PersonId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_users_people");
+
+        var appointments = modelBuilder.Entity<Appointment>();
+        appointments.ToTable("appointments", table =>
+        {
+            table.HasCheckConstraint("ck_appointments_status", "status IN ('Scheduled', 'Completed', 'Cancelled', 'NoShow')");
+            table.HasCheckConstraint("ck_appointments_duration", "duration_min BETWEEN 15 AND 180");
+            table.HasCheckConstraint("ck_appointments_reason", "length(btrim(reason)) > 0");
+        });
+        appointments.HasKey(item => item.Id).HasName("pk_appointments");
+        appointments.Property(item => item.Id).HasColumnName("id").HasDefaultValueSql("gen_random_uuid()").IsRequired();
+        appointments.Property(item => item.PsychologistId).HasColumnName("psychologist_id").IsRequired();
+        appointments.Property(item => item.StudentId).HasColumnName("student_id").IsRequired();
+        appointments.Property(item => item.ScheduledAt).HasColumnName("scheduled_at").IsRequired();
+        appointments.Property(item => item.DurationMin).HasColumnName("duration_min").HasDefaultValue(60).IsRequired();
+        appointments.Property(item => item.Reason).HasColumnName("reason").IsRequired();
+        appointments.Property(item => item.Status).HasColumnName("status").HasMaxLength(20).HasDefaultValue("Scheduled").IsRequired();
+        appointments.Property(item => item.Notes).HasColumnName("notes");
+        appointments.Property(item => item.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("CURRENT_TIMESTAMP").IsRequired();
+        appointments.Property(item => item.CreatedBy).HasColumnName("created_by").HasMaxLength(254).IsRequired();
+        appointments.HasOne(item => item.Psychologist).WithMany().HasForeignKey(item => item.PsychologistId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_appointments_psychologists");
+        appointments.HasOne(item => item.Student).WithMany().HasForeignKey(item => item.StudentId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_appointments_students");
+        appointments.HasIndex(item => new { item.PsychologistId, item.ScheduledAt }).HasDatabaseName("ix_appointments_psychologist_scheduled");
+        appointments.HasIndex(item => item.StudentId).HasDatabaseName("ix_appointments_student_id");
+        appointments.HasIndex(item => new { item.PsychologistId, item.ScheduledAt }).IsUnique().HasFilter("status = 'Scheduled'").HasDatabaseName("uq_appointments_psychologist_slot");
 
     }
 }

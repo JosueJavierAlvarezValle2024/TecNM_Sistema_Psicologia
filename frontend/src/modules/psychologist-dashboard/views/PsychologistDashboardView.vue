@@ -3,6 +3,8 @@ import { isAxiosError } from 'axios'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { UiAlert, UiBadge, UiBasePage, UiButton, UiCard, UiLayout } from '../../../shared/components'
+import { AppointmentList, getToday } from '../../appointments'
+import type { AppointmentResponse } from '../../appointments'
 import { getMyProfile } from '../api/psychologistsApi'
 import type { PsychologistResponse } from '../types/psychologist'
 
@@ -14,6 +16,10 @@ const profile = ref<PsychologistResponse | null>(null)
 const isLoading = ref(false)
 const isNotFound = ref(false)
 const errorMessage = ref('')
+const todayAppointments = ref<AppointmentResponse[]>([])
+const isLoadingToday = ref(false)
+const todayError = ref('')
+const isBusy = computed(() => isLoading.value || isLoadingToday.value)
 
 const NOT_REGISTERED = 'No registrado'
 const display = (value: Field[1]): string => (value ? value : NOT_REGISTERED)
@@ -59,7 +65,29 @@ async function loadProfile(): Promise<void> {
   }
 }
 
-onMounted(loadProfile)
+// Las citas de hoy se consultan aparte de la ficha: si una falla, la otra se muestra igual.
+// 401, 403 y 404 ya los atiende la consulta de la ficha (login, redirección y aviso).
+async function loadToday(): Promise<void> {
+  if (isLoadingToday.value) return
+  isLoadingToday.value = true
+  todayError.value = ''
+  try {
+    todayAppointments.value = await getToday()
+  } catch (error) {
+    todayAppointments.value = []
+    const status = isAxiosError(error) ? error.response?.status : undefined
+    if (status !== 401 && status !== 403 && status !== 404)
+      todayError.value = 'No fue posible consultar tus citas de hoy. Verifica tu conexión e intenta nuevamente.'
+  } finally {
+    isLoadingToday.value = false
+  }
+}
+
+async function refresh(): Promise<void> {
+  await Promise.all([loadProfile(), loadToday()])
+}
+
+onMounted(refresh)
 </script>
 
 <template>
@@ -69,8 +97,8 @@ onMounted(loadProfile)
     :description="profile ? `Panel del psicólogo · ${profile.employee.department.name}` : 'Consulta tu ficha profesional.'"
   >
     <template #actions>
-      <UiButton variant="secondary" :loading="isLoading" :disabled="isLoading" @click="loadProfile">
-        {{ errorMessage ? 'Reintentar' : 'Actualizar información' }}
+      <UiButton variant="secondary" :loading="isBusy" :disabled="isBusy" @click="refresh">
+        {{ errorMessage || todayError ? 'Reintentar' : 'Actualizar información' }}
       </UiButton>
     </template>
     <UiLayout kind="stack" :aria-busy="isLoading">
@@ -81,6 +109,12 @@ onMounted(loadProfile)
         </UiAlert>
         <UiAlert v-else-if="errorMessage" tone="danger" :title="errorMessage" />
       </div>
+      <UiCard v-if="!isNotFound" id="today" title="Citas de hoy">
+        <UiAlert v-if="isLoadingToday" tone="info" title="Consultando tus citas…" />
+        <UiAlert v-else-if="todayError" tone="danger" :title="todayError" />
+        <AppointmentList v-else :appointments="todayAppointments" readonly empty-text="No tienes citas para hoy." />
+        <UiButton variant="secondary" @click="router.push({ name: 'agenda' })">Ver agenda</UiButton>
+      </UiCard>
       <template v-if="profile && !isLoading">
         <UiLayout kind="row" aria-label="Estado de la ficha">
           <UiBadge tone="info">Psicólogo(a)</UiBadge>

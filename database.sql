@@ -127,4 +127,27 @@ CREATE TABLE users (
     CONSTRAINT fk_users_people FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE RESTRICT
 );
 
+CREATE TABLE appointments (
+    id uuid NOT NULL DEFAULT gen_random_uuid(),
+    psychologist_id uuid NOT NULL,
+    student_id uuid NOT NULL,
+    scheduled_at timestamptz NOT NULL,
+    duration_min integer NOT NULL DEFAULT 60,
+    reason text NOT NULL,
+    status varchar(20) NOT NULL DEFAULT 'Scheduled',
+    notes text,
+    created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_by varchar(254) NOT NULL,
+    CONSTRAINT pk_appointments PRIMARY KEY (id),
+    CONSTRAINT ck_appointments_status CHECK (status IN ('Scheduled', 'Completed', 'Cancelled', 'NoShow')),
+    CONSTRAINT ck_appointments_duration CHECK (duration_min BETWEEN 15 AND 180),
+    CONSTRAINT ck_appointments_reason CHECK (length(btrim(reason)) > 0),
+    CONSTRAINT fk_appointments_psychologists FOREIGN KEY (psychologist_id) REFERENCES psychologists(person_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_appointments_students FOREIGN KEY (student_id) REFERENCES students(person_id) ON DELETE RESTRICT
+);
+
+CREATE INDEX ix_appointments_psychologist_scheduled ON appointments (psychologist_id, scheduled_at);
+CREATE INDEX ix_appointments_student_id ON appointments (student_id);
+CREATE UNIQUE INDEX uq_appointments_psychologist_slot ON appointments (psychologist_id, scheduled_at) WHERE status = 'Scheduled';
+
 COMMIT;

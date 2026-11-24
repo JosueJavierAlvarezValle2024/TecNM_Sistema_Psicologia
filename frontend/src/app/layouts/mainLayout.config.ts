@@ -23,6 +23,7 @@ export const sidebarNavigation: NavigationItem[] = [
 
 const psychologistSidebarNavigation: NavigationItem[] = [
   { label: 'Panel', to: { name: 'psychologist-dashboard' } },
+  { label: 'Agenda', to: { name: 'agenda' } },
   { label: 'Mi información', to: '/' },
 ]
 
