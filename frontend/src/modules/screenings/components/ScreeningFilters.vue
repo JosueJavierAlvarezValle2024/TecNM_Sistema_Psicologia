@@ -2,8 +2,8 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { UiButton, UiChip, UiField, UiLayout } from '../../../shared/components'
 import { riskLabel } from '../../student-assessments'
-import type { ScreeningFilters, ScreeningSort } from '../types/screening'
-import { hasActiveFilters, instrumentShortNames, levelsByInstrument } from '../utils/screening'
+import type { GroupFilter, ScreeningFilters, ScreeningSort } from '../types/screening'
+import { GROUP_FILTERS, hasActiveFilters, instrumentShortNames, levelsByInstrument } from '../utils/screening'
 
 // Búsqueda, filtros y orden. No guarda estado propio salvo el texto que se está escribiendo:
 // la fuente de verdad son los filtros de la URL que recibe del padre.
@@ -34,7 +34,17 @@ const sortOptions: { value: ScreeningSort; label: string }[] = [
   { value: 'recent', label: 'Más reciente primero' },
   { value: 'critical', label: 'Alertas primero' },
   { value: 'name', label: 'Nombre (A–Z)' },
+  { value: 'group', label: 'Grupo de atención (D primero)' },
 ]
+
+// Filtro por grupo de atención (Fase 4): se pueden combinar; el orden en la URL es fijo.
+const groupLabel = (group: GroupFilter): string => (group === 'none' ? 'Sin grupo' : `Grupo ${group}`)
+function toggleGroup(group: GroupFilter): void {
+  const next = props.filters.groups.includes(group)
+    ? props.filters.groups.filter((item) => item !== group)
+    : GROUP_FILTERS.filter((item) => item === group || props.filters.groups.includes(item))
+  emit('change', { groups: next })
+}
 </script>
 
 <template>
@@ -56,6 +66,20 @@ const sortOptions: { value: ScreeningSort; label: string }[] = [
           Agregados en mi última importación
         </UiChip>
       </UiLayout>
+      <div class="group-filter" role="group" aria-labelledby="group-filter-label">
+        <span id="group-filter-label" class="group-filter-label">Grupo de atención</span>
+        <UiLayout kind="row">
+          <UiChip
+            v-for="group in GROUP_FILTERS"
+            :key="group"
+            :pressed="filters.groups.includes(group)"
+            :disabled="disabled"
+            @click="toggleGroup(group)"
+          >
+            {{ groupLabel(group) }}
+          </UiChip>
+        </UiLayout>
+      </div>
       <div class="filter-grid">
         <UiField
           :model-value="filters.instrument"
@@ -107,5 +131,7 @@ const sortOptions: { value: ScreeningSort; label: string }[] = [
 </template>
 
 <style scoped>
+.group-filter { display: grid; gap: 8px; }
+.group-filter-label { color: var(--color-text-primary); font-size: 0.875rem; font-weight: 600; }
 .filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; align-items: start; }
 </style>

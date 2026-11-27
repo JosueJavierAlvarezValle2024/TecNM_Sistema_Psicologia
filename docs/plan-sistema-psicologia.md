@@ -636,6 +636,8 @@ public string AssignGroup(List<AssessmentResult> results)
 | **C** | Riesgo moderado | Al menos un instrumento en nivel moderado/positivo | Valoración profesional, posible derivación |
 | **D** | Riesgo grave | Alerta crítica activa o nivel grave en algún instrumento | Protocolo institucional + derivación urgente |
 
+> **Resuelto en la Fase 4 (27/nov/2026):** las reglas definitivas están en `specs/classification.spec.md`, que sigue la tabla.
+
 > **Nota (anotada en la Fase 3, se resuelve en la Fase 4): el código de `AssignGroup` contradice esta tabla.** El código asigna `C` a los niveles graves y `B` a los moderados y positivos; la tabla dice `D` = grave (o alerta crítica) y `C` = moderado/positivo. **Para la Fase 4 manda la tabla, no el código.** El código de arriba se conserva solo como referencia y se reescribirá en la spec de la Fase 4.
 
 ---
@@ -838,11 +840,13 @@ public string AssignGroup(List<AssessmentResult> results)
 
 **¿Qué lograremos?** Después de aplicar los instrumentos, el sistema asigna automáticamente el grupo del alumno.
 
-**Base de datos:**
+> **Cambio aprobado el 27/nov/2026 (spec `specs/classification.spec.md`):** el grupo **se calcula al consultar** con la aplicación más reciente de cada instrumento; no se guarda ni se "asigna" con un `POST`. Por eso no se crean `student_classifications` ni `POST /api/students/{id}/classify`: el grupo se agrega a `GET /api/screenings/students` (con filtro `group` y orden `sort=group`) y a `GET /api/screenings/students/{id}` (con la explicación). Si el departamento pide auditoría de cambios de grupo, se agrega en la Fase 5 como bitácora. Lo de abajo es el texto original.
+
+**Base de datos (original):**
 - Crear tabla `student_assessments`
 - Crear tabla `student_classifications`
 
-**Backend (`Modules/StudentAssessments/`):**
+**Backend (original):**
 - `POST /api/students/{id}/classify` — asignar grupo basado en resultados
 - `GET /api/students/{id}/classification` — grupo actual del alumno
 - `GET /api/students` — tabla de alumnos con su grupo
@@ -915,6 +919,14 @@ El repositorio tiene reglas estrictas que **debemos respetar**:
 - [x] **ASSIST: pregunta P5 con tabaco.** En el ASSIST original la P5 (incumplimiento de responsabilidades) no se aplica al tabaco. **Resuelto (26/nov/2026):** el PDF del departamento (`docs/fuentes-departamento/ASSIST-A.pdf`) sí incluye Tabaco en la tabla de la P5, así que se queda como el plan.
 - [ ] **ASSIST-A autoaplicado.** El PDF del ASSIST-A del departamento indica "Aplicación: Entrevista estructurada". En el sistema se incluye en el Google Form, que el alumno contesta solo. Hay que confirmar con el departamento si se puede autoaplicar o si debe quedar solo en consulta (pantalla de la Fase 3).
 - [ ] **Redacción para lectura directa del alumno.** El formulario usa los títulos cortos del catálogo (en consumo de sustancias, "Tabaco · Deseo intenso o urgencia de consumo (últimos 3 meses)"), porque el PDF del ASSIST-A no trae la redacción completa de cada pregunta (es un formato de entrevista). El departamento debe validar que esa redacción se entiende al leerla el alumno. Además, el periodo "(últimos 3 meses)" de P3, P4 y P5 es una **inferencia** del encabezado del PDF ("Periodo: Vida y últimos 3 meses"); el PDF solo lo indica para P2 (P6 y P7 lo traen en sus opciones).
+- [ ] **Reglas provisionales de la clasificación A/B/C/D (Fase 4, 27/nov/2026).** Se implementaron así, pendientes de validar por el departamento (detalle en `specs/classification.spec.md`):
+  - **D-3. Alertas críticas:** toda alerta registrada (PHQ-9A ítem 9 o ASQ-A pregunta 5), aunque sea antigua, sigue activa y deja al alumno en el grupo D, mostrando su fecha. Falta definir cómo y quién da por atendida una alerta (Fase 5).
+  - **D-4. PHQ-9A "Depresión moderadamente grave" (15–19)** → grupo D (la tabla no lo menciona).
+  - **D-5. CRIES-8 "Alto riesgo de Estrés Postraumático" (≥ 17)** → grupo C.
+  - **D-6. ASSIST-A "Alto" (≥ 27)** en cualquier sustancia → grupo D.
+  - **D-7. Tabaco:** cuenta igual que las demás sustancias; con 4 puntos ya es Moderado y lleva a C.
+  - **D-8. Instrumentos sin responder:** CRIES-8 es opcional. Si falta GAD-7, PHQ-9A, ASQ-A o ASSIST-A, el grupo B/C/D se muestra como "incompleto", y nunca se asigna A ("Sin grupo · tamizaje incompleto").
+  - **D-9. Vigencia:** los resultados no caducan; cuenta el más reciente de cada instrumento, aunque sea antiguo.
 - [ ] **Cómo debe presentarse el formulario al alumno.** Para que no se sienta evaluado, desde el 27/nov/2026 el formulario no muestra nombres de instrumentos: las preguntas son solo su texto y las secciones tienen títulos neutros ("Parte 1 de 5 · Cómo te has sentido últimamente", "Parte 2 de 5 · Tu ánimo y tu energía", "Parte 3 de 5 · Experiencias difíciles", "Parte 4 de 5 · Pensamientos y sentimientos", "Parte 5 de 5 · Consumo de sustancias"). Confirmar con el departamento:
   - si está de acuerdo con esta presentación y con esos títulos;
   - el título del formulario (hoy "Tamizaje socioemocional — Departamento de Psicología TecNM Monclova");
@@ -925,6 +937,15 @@ El repositorio tiene reglas estrictas que **debemos respetar**:
   - en cuánto tiempo y por qué medio se contacta al alumno;
   - si se agregan datos de contacto de apoyo inmediato (por ejemplo, el teléfono del departamento o una línea de crisis), porque el formulario incluye preguntas de riesgo suicida;
   - si hace falta un aviso de privacidad o consentimiento informado.
+
+
+## 12. Comportamientos conocidos de la plantilla (sugerencias para el docente)
+
+Comportamientos que vienen de la plantilla base, no de nuestros módulos. Se dejan como están para no modificar archivos compartidos; se anotan como sugerencia.
+
+- **El modo claro u oscuro no se recuerda al recargar (27/nov/2026).** `frontend/src/shared/composables/useTheme.ts` arranca siempre con la preferencia del sistema operativo (`prefers-color-scheme`) y el interruptor "Modo oscuro" solo cambia el tema en memoria. Si el equipo está en modo oscuro y el usuario elige claro, al recargar la página vuelve a oscuro (y al revés). Pasa en todas las pantallas (comprobado en Panel, Agenda y Tamizajes). Es el comportamiento documentado en `useTheme-spec.md` ("Recargar aplicación vuelve a preferencia del sistema"; "Persistencia de preferencia queda fuera de alcance actual").
+  - **Decisión:** se deja como está; no se modifica `useTheme.ts`.
+  - **Sugerencia para el docente:** guardar la elección en `localStorage` y usar la preferencia del sistema solo si el usuario nunca ha elegido (unas 5 líneas en `useTheme.ts` y su spec).
 
 ---
 

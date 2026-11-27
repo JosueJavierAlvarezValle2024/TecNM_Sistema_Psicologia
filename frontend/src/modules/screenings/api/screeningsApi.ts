@@ -43,6 +43,7 @@ export async function getScreeningStudents(filters: ScreeningFilters): Promise<P
   if (filters.instrument && filters.level) params.level = filters.level
   if (filters.from) params.from = filters.from
   if (filters.to) params.to = filters.to
+  if (filters.groups.length) params.group = filters.groups.join(',')
   const { data } = await http.get<PagedResult<ScreeningStudentItem>>('/screenings/students', { params })
   return data
 }

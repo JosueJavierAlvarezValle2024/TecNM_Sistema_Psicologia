@@ -79,6 +79,40 @@ export interface ScreeningStudentItem {
   latestCritical: boolean
   historyCritical: boolean
   instruments: ScreeningInstrumentItem[]
+  group: GroupSummary
+}
+
+// ---- Grupo de atención (Fase 4, specs/classification.spec.md). Lo calcula SOLO el servidor. ----
+export type GroupCode = 'A' | 'B' | 'C' | 'D'
+
+export interface GroupSummary {
+  code: GroupCode | null
+  label: string | null
+  incomplete: boolean
+  missing: string[]
+}
+
+export interface ClassificationReason {
+  kind: 'CriticalAlert' | 'InstrumentLevel' | 'NotAnswered'
+  instrumentCode: string | null
+  substance: string | null
+  riskLevel: string | null
+  totalScore: number | null
+  appliedAt: string | null
+  source: 'Import' | 'Manual' | null
+  assessmentId: string | null
+  group: GroupCode | null
+  decisive: boolean
+  text: string
+}
+
+export interface StudentClassification {
+  group: GroupCode | null
+  label: string | null
+  suggestedAction: string | null
+  incomplete: boolean
+  missing: string[]
+  reasons: ClassificationReason[]
 }
 
 export interface ScreeningSubmissionItem {
@@ -107,9 +141,12 @@ export interface ScreeningStudentDetail {
   institutionalEmail: string
   submissions: ScreeningSubmissionItem[]
   manualAssessments: ManualAssessmentItem[]
+  classification: StudentClassification
 }
 
-export type ScreeningSort = 'recent' | 'critical' | 'name'
+export type ScreeningSort = 'recent' | 'critical' | 'name' | 'group'
+// Filtro de grupo: A–D o 'none' (sin grupo).
+export type GroupFilter = GroupCode | 'none'
 
 // Filtros de la lista. Viven en la URL para que recargar, "atrás" y los enlaces conserven la vista.
 export interface ScreeningFilters {
@@ -121,5 +158,6 @@ export interface ScreeningFilters {
   from: string
   to: string
   sort: ScreeningSort
+  groups: GroupFilter[]
   page: number
 }

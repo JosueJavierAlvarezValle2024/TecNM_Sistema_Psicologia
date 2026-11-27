@@ -87,9 +87,9 @@ public sealed class ScreeningsController(ScreeningsQueryService queryService) : 
     public async Task<IActionResult> Students(
         [FromQuery] string? q, [FromQuery] bool critical, [FromQuery] string? instrument, [FromQuery] string? level,
         [FromQuery] string? from, [FromQuery] string? to, [FromQuery] bool lastImport, [FromQuery] string? sort,
-        [FromQuery] int? page, [FromQuery] int? limit, CancellationToken cancellationToken) =>
+        [FromQuery] int? page, [FromQuery] int? limit, [FromQuery] string? group, CancellationToken cancellationToken) =>
         Map(await queryService.ListAsync(User,
-            new ScreeningListQuery(q, critical, instrument, level, from, to, lastImport, sort, page, limit), cancellationToken));
+            new ScreeningListQuery(q, critical, instrument, level, from, to, lastImport, sort, page, limit, group), cancellationToken));
 
     [HttpGet("students/{studentId:guid}")]
     public async Task<IActionResult> Student(Guid studentId, CancellationToken cancellationToken) =>

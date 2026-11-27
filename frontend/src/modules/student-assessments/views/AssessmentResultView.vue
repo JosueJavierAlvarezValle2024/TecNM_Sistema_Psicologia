@@ -24,6 +24,13 @@ const assistCutOffs = 'Alcohol: Bajo 0–10 · Moderado 11–26 · Alto ≥27. O
 const copy = computed(() => (assessment.value ? criticalCopy(assessment.value.instrument.code) : null))
 const tone = computed(() => (assessment.value ? riskTone(assessment.value.riskLevel) : 'info'))
 const isAssist = computed(() => assessment.value?.instrument.code === 'ASSISTA')
+// Volver a los resultados según el origen: importada → historial del alumno en Tamizajes; en consulta → instrumentos.
+const backTarget = computed(() => {
+  if (!assessment.value) return null
+  return assessment.value.source === 'Import'
+    ? { label: 'Volver al historial de tamizaje', to: { name: 'screening-student', params: { studentId: assessment.value.student.personId } } }
+    : { label: 'Volver a aplicaciones recientes', to: { name: 'instruments' } }
+})
 const itemLabel = (number: number): string => (isAssist.value ? `P${number}` : `${number}.`)
 
 // Respuestas: en ASSIST-A van agrupadas por sustancia; en los demás, una sola lista.
@@ -69,9 +76,12 @@ onMounted(load)
       : 'Resultado de la aplicación de un instrumento.'"
   >
     <template #actions>
-      <UiButton @click="router.push({ name: 'instruments' })">
-        {{ assessment ? 'Aplicar otro instrumento' : 'Volver a instrumentos' }}
-      </UiButton>
+      <UiLayout kind="row" class="header-actions">
+        <UiButton v-if="backTarget" variant="secondary" @click="router.push(backTarget.to)">{{ backTarget.label }}</UiButton>
+        <UiButton @click="router.push({ name: 'instruments' })">
+          {{ assessment ? 'Aplicar otro instrumento' : 'Volver a instrumentos' }}
+        </UiButton>
+      </UiLayout>
     </template>
 
     <UiLayout kind="stack" :aria-busy="isLoading">
@@ -174,6 +184,11 @@ onMounted(load)
 </template>
 
 <style scoped>
+/* Botones del encabezado (solo en esta vista): junto al título si caben; si no, bajan debajo del título
+   en vez de aplastarlo o desbordar. En móvil el encabezado ya apila todo. */
+:deep(.intro) { flex-wrap: wrap; row-gap: 16px; }
+:deep(.intro > div:first-child) { flex: 1 1 20rem; min-width: 0; }
+.header-actions { flex: 0 1 auto; justify-content: flex-end; }
 .score-number { margin: 0; color: var(--color-text-primary); font-size: 2.25rem; font-weight: 700; line-height: 1.2; }
 .score-number span { color: var(--color-text-secondary); font-size: 1rem; font-weight: 400; }
 .note { color: var(--color-text-secondary); font-size: 0.875rem; }

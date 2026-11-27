@@ -1,5 +1,5 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
-import type { ScreeningFilters, ScreeningSort } from '../types/screening'
+import type { GroupFilter, ScreeningFilters, ScreeningSort } from '../types/screening'
 
 // Nombre corto de cada instrumento para las etiquetas de la lista (el código viene de la API).
 export const instrumentShortNames: Record<string, string> = {
@@ -17,11 +17,13 @@ export const levelsByInstrument: Record<string, string[]> = {
   ASSISTA: ['Sin uso reportado', 'Bajo', 'Moderado', 'Alto'],
 }
 
-const SORTS: ScreeningSort[] = ['recent', 'critical', 'name']
+const SORTS: ScreeningSort[] = ['recent', 'critical', 'name', 'group']
+// Orden fijo de los filtros de grupo (también el orden en la URL).
+export const GROUP_FILTERS: GroupFilter[] = ['A', 'B', 'C', 'D', 'none']
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export const emptyFilters = (): ScreeningFilters => ({
-  q: '', critical: false, lastImport: false, instrument: '', level: '', from: '', to: '', sort: 'recent', page: 1,
+  q: '', critical: false, lastImport: false, instrument: '', level: '', from: '', to: '', sort: 'recent', groups: [], page: 1,
 })
 
 const text = (value: LocationQuery[string]): string => (Array.isArray(value) ? value[0] ?? '' : value ?? '').toString()
@@ -42,6 +44,7 @@ export function filtersFromQuery(query: LocationQuery): ScreeningFilters {
     from: DATE.test(text(query.from)) ? text(query.from) : '',
     to: DATE.test(text(query.to)) ? text(query.to) : '',
     sort: SORTS.includes(sort) ? sort : 'recent',
+    groups: parseGroups(text(query.group)),
     page: Number.isFinite(page) && page > 1 ? page : 1,
   }
 }
@@ -57,12 +60,19 @@ export function filtersToQuery(filters: ScreeningFilters): LocationQueryRaw {
   if (filters.from) query.from = filters.from
   if (filters.to) query.to = filters.to
   if (filters.sort !== 'recent') query.sort = filters.sort
+  if (filters.groups.length) query.group = filters.groups.join(',')
   if (filters.page > 1) query.page = String(filters.page)
   return query
 }
 
 export const hasActiveFilters = (filters: ScreeningFilters): boolean =>
-  Boolean(filters.q.trim() || filters.critical || filters.lastImport || filters.instrument || filters.from || filters.to)
+  Boolean(filters.q.trim() || filters.critical || filters.lastImport || filters.instrument || filters.from || filters.to || filters.groups.length)
+
+// "C,d,none" → ['C', 'D', 'none']; descarta valores desconocidos y repetidos, y deja el orden fijo.
+function parseGroups(value: string): GroupFilter[] {
+  const wanted = new Set(value.split(',').map((item) => item.trim()).map((item) => (item.length === 1 ? item.toUpperCase() : item.toLowerCase())))
+  return GROUP_FILTERS.filter((group) => wanted.has(group))
+}
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`

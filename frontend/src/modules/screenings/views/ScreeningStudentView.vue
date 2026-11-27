@@ -5,6 +5,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { UiAlert, UiBadge, UiBasePage, UiButton, UiCard, UiLayout } from '../../../shared/components'
 import { CriticalAlert, ScoreBar, ScreeningNotice, formatDateTime, riskLabel, riskTone } from '../../student-assessments'
 import { getMaxScores, getScreeningStudent } from '../api/screeningsApi'
+import GroupCard from '../components/GroupCard.vue'
 import type { ScreeningInstrumentItem, ScreeningStudentDetail } from '../types/screening'
 import { shortName } from '../utils/screening'
 
@@ -81,6 +82,7 @@ onMounted(load)
             </li>
           </ul>
         </CriticalAlert>
+        <GroupCard :classification="detail.classification" />
         <ScreeningNotice />
 
         <section v-if="detail.submissions.length" class="timeline" aria-label="Respuestas al formulario de tamizaje">

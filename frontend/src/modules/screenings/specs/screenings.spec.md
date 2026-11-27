@@ -77,7 +77,8 @@ Errores:
   - `UiChip` "Agregados en mi última importación".
   - `UiField as="select"` "Instrumento" (Todos / GAD-7 / …) y, si hay instrumento, `UiField as="select"` "Nivel de riesgo" con las etiquetas de ese instrumento.
   - `UiField type="date"` "Desde" y "Hasta".
-  - `UiField as="select"` "Ordenar": "Más reciente primero", "Alertas primero", "Nombre (A–Z)".
+  - `UiField as="select"` "Ordenar": "Más reciente primero", "Alertas primero", "Nombre (A–Z)", "Grupo de atención (D primero)".
+  - `UiChip` por grupo de atención (Fase 4, ver abajo).
   - `UiButton secondary` "Limpiar filtros".
 - Los filtros y la página viven en la URL (`?q=&critical=…&page=`), para que recargar, el botón atrás y los enlaces conserven la vista.
 - Cada cambio de filtro vuelve a la página 1 y hace **una** consulta. Las respuestas viejas se descartan.
@@ -99,6 +100,31 @@ Errores:
   - Una fila por instrumento: código, `UiBadge` del nivel, `ScoreBar` si hay puntaje, `UiBadge danger` si hay alerta y enlace "Ver detalle" a `/assessments/:id`.
 - Aplicaciones manuales de la Fase 3 visibles para el psicólogo, en la misma línea de tiempo con la etiqueta "Aplicado en consulta".
 - `404`: `UiAlert warning` "No encontramos tamizajes de este alumno."
+
+## Grupo de atención A/B/C/D (Fase 4)
+
+Contrato y reglas en `specs/classification.spec.md`. **El frontend no calcula el grupo**: muestra `group` (lista) y `classification` (detalle) tal como los devuelve la API, incluidos los textos.
+
+### Etiqueta de grupo (`GroupBadge.vue`)
+- Color **y** texto, con el `label` de la API: "Grupo A · Sin riesgo detectado en el tamizaje", "Grupo B · Riesgo leve", "Grupo C · Riesgo moderado", "Grupo D · Riesgo grave".
+- Incompleto: se agrega "· incompleto". Sin grupo y batería incompleta: "Sin grupo · tamizaje incompleto". Sin grupo y sin aplicaciones: "Sin grupo".
+- Colores: A `success` (verde), B `warning` (amarillo), D `danger` (rojo). **C naranja** definido solo en el módulo: clase local sobre `UiBadge` que reemplaza `--badge-bg`, `--state-text` y `--state-border` con `color-mix(in srgb, <token warning> 35%, <token danger>)` (35 % amarillo, 65 % rojo). Sin hexadecimales y sin cambiar componentes ni tokens compartidos. Contraste de texto ≥ 4.5:1 en claro y oscuro (verificado).
+- "Sin grupo": `info`.
+
+### Lista (`/screenings`)
+- Cada fila muestra la etiqueta de grupo junto al nombre. Si está incompleto, una línea "Tamizaje incompleto: faltan ASQ-A, ASSIST-A.".
+- Filtro "Grupo de atención" con `UiChip`: "Grupo A", "Grupo B", "Grupo C", "Grupo D", "Sin grupo"; se pueden combinar. En la URL: `?group=C,D` (`none` = sin grupo).
+- Orden nuevo "Grupo de atención (D primero)" (`sort=group`), también en la URL.
+- Los chips y el selector se deshabilitan mientras carga.
+
+### Detalle (`/screenings/students/:studentId`)
+- Tarjeta "Grupo de atención" debajo de las alertas críticas del historial y antes del aviso de tamizaje:
+  - Etiqueta de grupo y "Acción sugerida: …" (de la API).
+  - Si hay motivos de alerta crítica, una `CriticalAlert` (roja, sin botón para cerrar) con cada alerta, su fuente y su fecha.
+  - "Por qué": un punto por motivo, en el orden de la API, con el texto de la API (incluye fuente y fecha), una etiqueta de fuente ("Tamizaje" o "Aplicado en consulta"), "Decide el grupo" en los decisivos y "Ver resultado" si hay aplicación.
+  - Si está incompleto: "Tamizaje incompleto: faltan … El grupo puede cambiar cuando se apliquen."
+  - Nota: "El grupo se calcula con los tamizajes y con lo que tú aplicaste en consulta; otro psicólogo puede ver un grupo distinto si aplicó otros instrumentos."
+- Lenguaje: "grupo de atención", "tamizaje", "nivel de riesgo"; nunca "diagnóstico" (salvo la leyenda "no constituye un diagnóstico").
 
 ## Estados de las consultas
 

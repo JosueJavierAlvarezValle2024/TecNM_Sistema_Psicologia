@@ -30,6 +30,11 @@ Contrato de API: [specs/instruments.spec.md](../../../../../specs/instruments.sp
 Orden de arriba hacia abajo. **La alerta crítica va primero y siempre se muestra si `criticalFlag` es `true`**, aunque el resto de la pantalla tenga datos incompletos.
 
 1. **Encabezado** (`UiBasePage fluid`): título = nombre del instrumento; descripción = "{alumno} · {matrícula} · {fecha y hora}" (zona `America/Monterrey`). Acciones: `UiButton primary` "Aplicar otro instrumento" (a `/instruments`).
+   - **Agregado el 27/nov/2026 (aditivo):** antes de ese botón, un `UiButton secondary` para volver a los resultados, según el origen de la aplicación (`source`):
+     - **Importada** (`Import`): "Volver al historial de tamizaje" → `/screenings/students/{student.personId}` (historial de ese alumno en Tamizajes).
+     - **Aplicada en consulta** (`Manual`): "Volver a aplicaciones recientes" → `/instruments` (pantalla de instrumentos con la lista "Aplicaciones recientes").
+     - Solo aparece cuando ya cargó el resultado (sin él no se sabe el origen; en ese caso sigue solo "Volver a instrumentos").
+     - Los dos botones van juntos en un `UiLayout kind="row"` (12 px entre ellos). Van junto al título si caben; si no, bajan debajo del título en vez de aplastarlo (ajuste de estilo solo en esta vista, sin cambiar `UiPageHeader`). En móvil quedan uno debajo del otro.
 2. **Alerta crítica** (`CriticalAlert`) si `criticalFlag`:
    - PHQ-9A: título "Alerta crítica: ideación suicida"; texto = `criticalDetails` de la API, y debajo "Requiere evaluación inmediata, exploración de riesgo suicida y acciones de protección." (plan 3.2).
    - ASQ-A: título "Riesgo inmediato"; texto = `criticalDetails`, y debajo "No dejar solo + notificación inmediata + referencia urgente." (plan 3.4).

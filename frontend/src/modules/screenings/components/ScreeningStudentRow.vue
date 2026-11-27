@@ -3,6 +3,8 @@ import { RouterLink } from 'vue-router'
 import { UiBadge } from '../../../shared/components'
 import { formatDateTime } from '../../student-assessments'
 import type { ScreeningStudentItem } from '../types/screening'
+import { shortName } from '../utils/screening'
+import GroupBadge from './GroupBadge.vue'
 import InstrumentLevelBadges from './InstrumentLevelBadges.vue'
 
 // Un alumno con su respuesta MÁS RECIENTE. Las alertas nunca se omiten: si solo están en respuestas
@@ -16,6 +18,7 @@ defineProps<{ student: ScreeningStudentItem }>()
       <RouterLink class="student-name" :to="{ name: 'screening-student', params: { studentId: student.studentId } }">
         {{ student.name }}
       </RouterLink>
+      <GroupBadge :code="student.group.code" :label="student.group.label" :incomplete="student.group.incomplete" />
       <UiBadge v-if="student.latestCritical" tone="danger">Alerta crítica</UiBadge>
       <UiBadge v-else-if="student.historyCritical" tone="warning">Alerta crítica en el historial</UiBadge>
     </div>
@@ -25,6 +28,9 @@ defineProps<{ student: ScreeningStudentItem }>()
     <p class="student-meta">
       Última respuesta: {{ formatDateTime(student.lastSubmittedAt) }} ·
       {{ student.submissionsCount === 1 ? '1 respuesta' : `${student.submissionsCount} respuestas` }}
+    </p>
+    <p v-if="student.group.incomplete" class="student-meta">
+      Tamizaje incompleto: faltan {{ student.group.missing.map(shortName).join(', ') }}.
     </p>
     <InstrumentLevelBadges :instruments="student.instruments" />
   </li>

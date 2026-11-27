@@ -14,7 +14,8 @@ namespace TecNM.Api.Modules.Screenings;
 public sealed class ScreeningsQueryService(TecNMDbContext dbContext)
 {
     private static readonly TimeZoneInfo ClinicZone = TimeZoneInfo.FindSystemTimeZoneById("America/Monterrey");
-    private static readonly string[] Sorts = ["recent", "name", "critical"];
+    private static readonly string[] Sorts = ["recent", "name", "critical", "group"];
+    private const string NoGroup = "none";
 
     public async Task<ServiceResult<PagedResult<ScreeningStudentItem>>> ListAsync(
         ClaimsPrincipal principal, ScreeningListQuery query, CancellationToken cancellationToken)
@@ -57,6 +58,15 @@ public sealed class ScreeningsQueryService(TecNMDbContext dbContext)
             to = parsed;
         }
         if (from > to) return Invalid("La fecha «desde» no puede ser posterior a «hasta».");
+        // Filtro por grupo de atención (Fase 4): A, B, C, D o none (sin grupo); varios separados por coma.
+        HashSet<string>? groups = null;
+        if (!string.IsNullOrWhiteSpace(query.Group))
+        {
+            groups = query.Group.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(value => value.Length == 1 ? value.ToUpperInvariant() : value.ToLowerInvariant()).ToHashSet();
+            if (groups.Count == 0 || groups.Any(value => !GroupClassifier.Groups.Contains(value) && value != NoGroup))
+                return Invalid("El grupo indicado no es válido. Usa A, B, C, D o none.");
+        }
 
         var rows = dbContext.StudentLatestScreenings.AsNoTracking();
         if (pattern is not null)
@@ -93,7 +103,6 @@ public sealed class ScreeningsQueryService(TecNMDbContext dbContext)
                 && submission.ImportId == lastImportId));
         }
 
-        var total = await rows.CountAsync(cancellationToken);
         var ordered = sort switch
         {
             "name" => rows.OrderBy(item => item.Student.Person.FirstName).ThenBy(item => item.Student.Person.LastName).ThenBy(item => item.StudentId),
@@ -101,21 +110,49 @@ public sealed class ScreeningsQueryService(TecNMDbContext dbContext)
                 .ThenByDescending(item => item.LatestSubmittedAt).ThenBy(item => item.StudentId),
             _ => rows.OrderByDescending(item => item.LatestSubmittedAt).ThenBy(item => item.StudentId),
         };
-        var pageRows = await ordered.Skip((page - 1) * limit).Take(limit)
+
+        // El grupo se calcula al consultar (D-1), en C#, con las aplicaciones que este psicólogo puede ver (D-2).
+        // Sin filtro ni orden por grupo, se pagina en la base y solo se calcula la página.
+        // Con filtro u orden por grupo, se calcula para todos los alumnos que pasan los demás filtros.
+        int total;
+        List<Guid> pageIds;
+        Dictionary<Guid, StudentClassification> classifications;
+        if (groups is null && sort != "group")
+        {
+            total = await rows.CountAsync(cancellationToken);
+            pageIds = await ordered.Skip((page - 1) * limit).Take(limit).Select(item => item.StudentId).ToListAsync(cancellationToken);
+            classifications = await ClassifyAsync(pageIds, psychologistId.Value, cancellationToken);
+        }
+        else
+        {
+            var allIds = await ordered.Select(item => item.StudentId).ToListAsync(cancellationToken);
+            classifications = await ClassifyAsync(allIds, psychologistId.Value, cancellationToken);
+            IEnumerable<Guid> selected = allIds;
+            if (groups is not null) selected = selected.Where(id => groups.Contains(classifications[id].Group ?? NoGroup));
+            // sort=group: D, C, B, A y al final sin grupo; dentro de cada grupo se conserva "lo más reciente primero".
+            if (sort == "group") selected = selected.OrderByDescending(id => GroupRank(classifications[id].Group));
+            var filtered = selected.ToList();
+            total = filtered.Count;
+            pageIds = filtered.Skip((page - 1) * limit).Take(limit).ToList();
+        }
+
+        var pageRows = (await rows.Where(item => pageIds.Contains(item.StudentId))
             .Select(item => new
             {
                 item.StudentId, item.LatestSubmissionId, item.LatestSubmittedAt, item.LatestSemester, item.SubmissionsCount,
                 item.LatestCritical, item.HistoryCritical, item.Student.StudentNumber, item.Student.Person.FirstName,
                 item.Student.Person.LastName, item.Student.Person.SecondLastName, ProgramName = item.Student.Program.Name,
             })
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken))
+            .OrderBy(item => pageIds.IndexOf(item.StudentId))
+            .ToList();
 
         var latestIds = pageRows.Select(item => (Guid?)item.LatestSubmissionId).ToList();
         var instruments = await LoadInstrumentItemsAsync(latestIds, cancellationToken);
         IReadOnlyList<ScreeningStudentItem> items = pageRows.Select(row => new ScreeningStudentItem(
                 row.StudentId, row.StudentNumber, FullName(row.FirstName, row.LastName, row.SecondLastName), row.ProgramName,
                 row.LatestSemester, row.LatestSubmittedAt, row.SubmissionsCount, row.LatestCritical, row.HistoryCritical,
-                instruments.TryGetValue(row.LatestSubmissionId, out var list) ? list : []))
+                instruments.TryGetValue(row.LatestSubmissionId, out var list) ? list : [], Summary(classifications[row.StudentId])))
             .ToList();
         return ServiceResult<PagedResult<ScreeningStudentItem>>.Ok(new PagedResult<ScreeningStudentItem>(items, page, limit, total));
     }
@@ -144,12 +181,13 @@ public sealed class ScreeningsQueryService(TecNMDbContext dbContext)
 
         var names = await LoadNamesAsync(submissions.Select(item => item.PsychologistId).Distinct().ToList(), cancellationToken);
         var instruments = await LoadInstrumentItemsAsync(submissions.Select(item => (Guid?)item.Id).ToList(), cancellationToken);
+        var classification = (await ClassifyAsync([studentId], psychologistId.Value, cancellationToken))[studentId];
         var history = submissions.Select(item => new ScreeningSubmissionItem(item.Id, item.SubmittedAt, item.Semester, item.ImportedAt,
                 names.GetValueOrDefault(item.PsychologistId, "—"), instruments.TryGetValue(item.Id, out var list) ? list : []))
             .ToList();
         return ServiceResult<ScreeningStudentDetail>.Ok(new ScreeningStudentDetail(student.PersonId, student.StudentNumber,
             FullName(student.Person.FirstName, student.Person.LastName, student.Person.SecondLastName), student.Program.Name,
-            student.Person.InstitutionalEmail, history, manual));
+            student.Person.InstitutionalEmail, history, manual, classification));
     }
 
     public async Task<ServiceResult<PagedResult<ImportHistoryItem>>> ListImportsAsync(
@@ -172,6 +210,34 @@ public sealed class ScreeningsQueryService(TecNMDbContext dbContext)
             .ToList();
         return ServiceResult<PagedResult<ImportHistoryItem>>.Ok(new PagedResult<ImportHistoryItem>(items, currentPage, size, total));
     }
+
+    // Grupo de atención de cada alumno con sus aplicaciones VISIBLES para este psicólogo (D-2):
+    // todas las importadas y las manuales que él aplicó. Las manuales de otros psicólogos no cuentan.
+    private async Task<Dictionary<Guid, StudentClassification>> ClassifyAsync(
+        List<Guid> studentIds, Guid psychologistId, CancellationToken cancellationToken)
+    {
+        var facts = await dbContext.StudentAssessments.AsNoTracking()
+            .Where(item => studentIds.Contains(item.StudentId) && (item.Source == "Import" || item.PsychologistId == psychologistId))
+            .Select(item => new
+            {
+                item.StudentId, item.Id, item.Instrument.Code, item.RiskLevel, item.TotalScore, item.CriticalFlag, item.AppliedAt, item.Source,
+                ComputedScores = item.Instrument.Code == "ASSISTA" ? item.ComputedScores : null,
+            })
+            .ToListAsync(cancellationToken);
+        var substances = await dbContext.AssistSubstances.AsNoTracking().OrderBy(item => item.SortOrder)
+            .Select(item => item.Name).ToListAsync(cancellationToken);
+        var byStudent = facts.GroupBy(item => item.StudentId).ToDictionary(group => group.Key, group => group
+            .Select(item => new AssessmentFact(item.Id, item.Code, item.RiskLevel, item.TotalScore, item.CriticalFlag,
+                item.AppliedAt, item.Source, item.ComputedScores))
+            .ToList());
+        return studentIds.Distinct().ToDictionary(id => id,
+            id => GroupClassifier.Classify(byStudent.TryGetValue(id, out var list) ? list : [], substances));
+    }
+
+    private static GroupSummary Summary(StudentClassification classification) =>
+        new(classification.Group, classification.Label, classification.Incomplete, classification.Missing);
+
+    private static int GroupRank(string? group) => group is null ? 0 : Array.IndexOf(GroupClassifier.Groups, group) + 1;
 
     // Aplicaciones de cada respuesta, en el orden del catálogo.
     private async Task<Dictionary<Guid, IReadOnlyList<ScreeningInstrumentItem>>> LoadInstrumentItemsAsync(

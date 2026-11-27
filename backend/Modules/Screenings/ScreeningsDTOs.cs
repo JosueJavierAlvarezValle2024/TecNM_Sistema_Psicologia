@@ -54,7 +54,7 @@ public sealed record ScreeningInstrumentItem(
 public sealed record ScreeningStudentItem(
     Guid StudentId, string StudentNumber, string Name, string ProgramName, int? Semester,
     DateTimeOffset LastSubmittedAt, int SubmissionsCount, bool LatestCritical, bool HistoryCritical,
-    IReadOnlyList<ScreeningInstrumentItem> Instruments);
+    IReadOnlyList<ScreeningInstrumentItem> Instruments, GroupSummary Group);
 
 public sealed record ScreeningSubmissionItem(
     Guid Id, DateTimeOffset SubmittedAt, int? Semester, DateTimeOffset ImportedAt, string ImportedBy,
@@ -65,9 +65,22 @@ public sealed record ManualAssessmentItem(
 
 public sealed record ScreeningStudentDetail(
     Guid StudentId, string StudentNumber, string Name, string ProgramName, string InstitutionalEmail,
-    IReadOnlyList<ScreeningSubmissionItem> Submissions, IReadOnlyList<ManualAssessmentItem> ManualAssessments);
+    IReadOnlyList<ScreeningSubmissionItem> Submissions, IReadOnlyList<ManualAssessmentItem> ManualAssessments,
+    StudentClassification Classification);
 
 // Filtros de la lista, tal como llegan en la query string (el service valida y responde en es-MX).
 public sealed record ScreeningListQuery(
     string? Q, bool Critical, string? Instrument, string? Level, string? From, string? To,
-    bool LastImport, string? Sort, int? Page, int? Limit);
+    bool LastImport, string? Sort, int? Page, int? Limit, string? Group = null);
+
+// Grupo de atención A/B/C/D (Fase 4, specs/classification.spec.md). Se calcula al consultar; no se guarda.
+// Code null = sin grupo (sin aplicaciones, o batería base incompleta que daría A).
+public sealed record GroupSummary(string? Code, string? Label, bool Incomplete, IReadOnlyList<string> Missing);
+
+public sealed record ClassificationReason(
+    string Kind, string? InstrumentCode, string? Substance, string? RiskLevel, int? TotalScore,
+    DateTimeOffset? AppliedAt, string? Source, Guid? AssessmentId, string? Group, bool Decisive, string Text);
+
+public sealed record StudentClassification(
+    string? Group, string? Label, string? SuggestedAction, bool Incomplete, IReadOnlyList<string> Missing,
+    IReadOnlyList<ClassificationReason> Reasons);
