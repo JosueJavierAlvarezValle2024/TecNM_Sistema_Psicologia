@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+import { UiBadge } from '../../../shared/components'
+import { formatDateTime } from '../../student-assessments'
+import type { ScreeningStudentItem } from '../types/screening'
+import InstrumentLevelBadges from './InstrumentLevelBadges.vue'
+
+// Un alumno con su respuesta MÁS RECIENTE. Las alertas nunca se omiten: si solo están en respuestas
+// anteriores, se marcan como "Alerta crítica en el historial".
+defineProps<{ student: ScreeningStudentItem }>()
+</script>
+
+<template>
+  <li class="student-row">
+    <div class="student-row-head">
+      <RouterLink class="student-name" :to="{ name: 'screening-student', params: { studentId: student.studentId } }">
+        {{ student.name }}
+      </RouterLink>
+      <UiBadge v-if="student.latestCritical" tone="danger">Alerta crítica</UiBadge>
+      <UiBadge v-else-if="student.historyCritical" tone="warning">Alerta crítica en el historial</UiBadge>
+    </div>
+    <p class="student-meta">
+      {{ student.studentNumber }} · {{ student.programName }}<template v-if="student.semester"> · semestre {{ student.semester }}</template>
+    </p>
+    <p class="student-meta">
+      Última respuesta: {{ formatDateTime(student.lastSubmittedAt) }} ·
+      {{ student.submissionsCount === 1 ? '1 respuesta' : `${student.submissionsCount} respuestas` }}
+    </p>
+    <InstrumentLevelBadges :instruments="student.instruments" />
+  </li>
+</template>
+
+<style scoped>
+.student-row { display: grid; gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--color-border-light); }
+.student-row:first-child { padding-top: 0; }
+.student-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.student-row-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.student-name { color: var(--color-primary); font-weight: 600; font-size: 1rem; overflow-wrap: anywhere; }
+.student-meta { margin: 0; color: var(--color-text-secondary); font-size: 0.875rem; overflow-wrap: anywhere; }
+</style>

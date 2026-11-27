@@ -1,0 +1,111 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { UiButton, UiChip, UiField, UiLayout } from '../../../shared/components'
+import { riskLabel } from '../../student-assessments'
+import type { ScreeningFilters, ScreeningSort } from '../types/screening'
+import { hasActiveFilters, instrumentShortNames, levelsByInstrument } from '../utils/screening'
+
+// Búsqueda, filtros y orden. No guarda estado propio salvo el texto que se está escribiendo:
+// la fuente de verdad son los filtros de la URL que recibe del padre.
+const props = defineProps<{ filters: ScreeningFilters; disabled?: boolean }>()
+const emit = defineEmits<{ change: [patch: Partial<ScreeningFilters>]; clear: [] }>()
+
+const search = ref(props.filters.q)
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(() => props.filters.q, (value) => { if (value !== search.value.trim()) search.value = value })
+onBeforeUnmount(() => clearTimeout(timer))
+
+// Espera ~300 ms al escribir; con 1 carácter no busca (la API pide 2 o más).
+function onSearch(value: string): void {
+  search.value = value
+  clearTimeout(timer)
+  timer = setTimeout(() => {
+    const q = value.trim()
+    if (q.length === 1) return
+    if (q !== props.filters.q) emit('change', { q })
+  }, 300)
+}
+
+const instrumentOptions = [{ value: '', label: 'Todos' },
+  ...Object.entries(instrumentShortNames).map(([value, label]) => ({ value, label }))]
+const levelOptions = computed(() => [{ value: '', label: 'Todos' },
+  ...(levelsByInstrument[props.filters.instrument] ?? []).map((value) => ({ value, label: riskLabel(value) }))])
+const sortOptions: { value: ScreeningSort; label: string }[] = [
+  { value: 'recent', label: 'Más reciente primero' },
+  { value: 'critical', label: 'Alertas primero' },
+  { value: 'name', label: 'Nombre (A–Z)' },
+]
+</script>
+
+<template>
+  <div class="screening-filters" role="search">
+    <UiLayout kind="stack">
+      <UiField
+        :model-value="search"
+        label="Buscar por matrícula o nombre"
+        type="search"
+        autocomplete="off"
+        hint="Escribe al menos 2 caracteres."
+        @update:model-value="onSearch"
+      />
+      <UiLayout kind="row" aria-label="Filtros rápidos">
+        <UiChip :pressed="filters.critical" :disabled="disabled" @click="emit('change', { critical: !filters.critical })">
+          Con alertas críticas
+        </UiChip>
+        <UiChip :pressed="filters.lastImport" :disabled="disabled" @click="emit('change', { lastImport: !filters.lastImport })">
+          Agregados en mi última importación
+        </UiChip>
+      </UiLayout>
+      <div class="filter-grid">
+        <UiField
+          :model-value="filters.instrument"
+          as="select"
+          label="Instrumento"
+          :options="instrumentOptions"
+          :disabled="disabled"
+          @update:model-value="(value) => emit('change', { instrument: value, level: '' })"
+        />
+        <UiField
+          :model-value="filters.level"
+          as="select"
+          label="Nivel de riesgo"
+          :options="levelOptions"
+          :disabled="disabled || !filters.instrument"
+          :hint="filters.instrument ? undefined : 'Elige primero un instrumento.'"
+          @update:model-value="(value) => emit('change', { level: value })"
+        />
+        <UiField
+          :model-value="filters.from"
+          type="date"
+          label="Respondió desde"
+          :max="filters.to || undefined"
+          :disabled="disabled"
+          @update:model-value="(value) => emit('change', { from: value })"
+        />
+        <UiField
+          :model-value="filters.to"
+          type="date"
+          label="Respondió hasta"
+          :min="filters.from || undefined"
+          :disabled="disabled"
+          @update:model-value="(value) => emit('change', { to: value })"
+        />
+        <UiField
+          :model-value="filters.sort"
+          as="select"
+          label="Ordenar"
+          :options="sortOptions"
+          :disabled="disabled"
+          @update:model-value="(value) => emit('change', { sort: value as ScreeningSort })"
+        />
+      </div>
+      <UiLayout v-if="hasActiveFilters(filters)" kind="row">
+        <UiButton variant="secondary" :disabled="disabled" @click="search = ''; emit('clear')">Limpiar filtros</UiButton>
+      </UiLayout>
+    </UiLayout>
+  </div>
+</template>
+
+<style scoped>
+.filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; align-items: start; }
+</style>

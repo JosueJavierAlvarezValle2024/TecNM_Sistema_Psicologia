@@ -71,3 +71,8 @@ __pycache__/
 
 # Temporary local test files (curl cookie jars, may contain session tokens)
 cookies.txt
+
+# Screening responses exported from Google Forms contain real student data: never commit them.
+# Only the reference template (headers + one fictional row) is allowed.
+*.csv
+!docs/templates/*.csv

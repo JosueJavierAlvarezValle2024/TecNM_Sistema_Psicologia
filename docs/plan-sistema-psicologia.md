@@ -229,6 +229,8 @@ Estos son los **5 formatos reales** que el departamento de psicología proporcio
 | **P6** | Preocupación de terceros | No (0) · Sí últimos 3 meses (6) · Sí antes (3) |
 | **P7** | Intento fallido de reducir o suspender | No (0) · Sí últimos 3 meses (6) · Sí antes (3) |
 
+> **Nota (26/nov/2026, migración 005):** el catálogo del sistema se alineó con el PDF del departamento (`docs/fuentes-departamento/ASSIST-A.pdf`). Las opciones de P6/P7 llevan coma ("Sí, últimos 3 meses" / "Sí, antes"), y los títulos de P3, P4 y P5 terminan en "(últimos 3 meses)". Este periodo es una inferencia del encabezado del PDF, pendiente de validar (ver sección 11). Valores, puntajes y cortes no cambian.
+
 **Regla:** Si P1 = No para una sustancia → no se aplican P2–P7 para esa sustancia.  
 **Puntaje por sustancia** = suma de P2 + P3 + P4 + P5 + P6 + P7 (P1 no suma)
 
@@ -591,6 +593,8 @@ public AssessmentResult ScoreAssistA(Dictionary<string, Dictionary<int, int>> an
 }
 ```
 
+> **Nota (Fase 3): error en el nivel general de este código.** El ordenamiento da el mismo peso (0) a "Sin uso reportado" y a "Bajo", y como el orden es estable, en un empate gana la primera sustancia de la lista. Ejemplo: Tabaco sin uso y Alcohol en "Bajo" → el nivel general sale "Sin uso reportado" en vez de "Bajo". Se implementó corregido (decisión 4 de `specs/instruments.spec.md`): **Alto > Moderado > Bajo > Sin uso reportado**, y si ninguna sustancia se usó, el general es "Sin uso reportado". Puntajes y cortes por sustancia no cambian.
+
 ### 6.6 Clasificación automática de grupo A/B/C/D
 
 Después de aplicar los instrumentos, el sistema asigna el grupo del alumno:
@@ -631,6 +635,8 @@ public string AssignGroup(List<AssessmentResult> results)
 | **B** | Riesgo leve | Al menos un instrumento en nivel leve | Vigilancia clínica, preconsulta |
 | **C** | Riesgo moderado | Al menos un instrumento en nivel moderado/positivo | Valoración profesional, posible derivación |
 | **D** | Riesgo grave | Alerta crítica activa o nivel grave en algún instrumento | Protocolo institucional + derivación urgente |
+
+> **Nota (anotada en la Fase 3, se resuelve en la Fase 4): el código de `AssignGroup` contradice esta tabla.** El código asigna `C` a los niveles graves y `B` a los moderados y positivos; la tabla dice `D` = grave (o alerta crítica) y `C` = moderado/positivo. **Para la Fase 4 manda la tabla, no el código.** El código de arriba se conserva solo como referencia y se reescribirá en la spec de la Fase 4.
 
 ---
 
@@ -797,6 +803,37 @@ public string AssignGroup(List<AssessmentResult> results)
 
 ---
 
+### FASE 3B — Tamizaje por Google Form e importación CSV (agregada el 24/nov/2026)
+
+**¿Por qué?** Aclaración de diseño del departamento: los alumnos contestan **fuera del sistema**, en un Google Form con sus datos de identificación y los 5 instrumentos. El psicólogo exporta las respuestas como CSV y las importa. Las pantallas de la Fase 3, donde el psicólogo aplica un instrumento en consulta, se conservan.
+
+**Spec:** `specs/screenings.spec.md` (y las locales de backend y frontend).
+
+**Base de datos:**
+- Tablas `screening_imports` (cada importación) y `screening_submissions` (cada respuesta del formulario; clave única matrícula + marca temporal).
+- `student_assessments.source` (`Manual` | `Import`) y `submission_id`.
+- Vista `v_student_latest_screening`.
+- Carreras del campus en `programs`.
+
+**Backend (`Modules/Screenings/`):**
+- Lector de CSV propio, separado del servicio de importación, que recibe filas sin importar su origen (más adelante podría ser Google Sheets).
+- Vista previa sin guardar, confirmación en una transacción e importaciones incrementales sin duplicar.
+- Alumnos nuevos sin cuenta de usuario.
+- Mismas validaciones y `ScoringService` de la Fase 3.
+- "Revisar de inmediato" para toda fila con respuesta crítica, aunque se rechace.
+
+**Frontend (`screenings/`):**
+- Importar con vista previa y resumen.
+- Lista de alumnos tamizados con búsqueda, filtros, orden y paginación.
+- Historial por alumno.
+- Los textos hablan de "tamizaje" y "nivel de riesgo", nunca de diagnóstico.
+
+**Google Form:** lo crea un script de Apps Script en `scripts/google-form/`, con los códigos y textos exactos del catálogo.
+
+**Relación con la Fase 4:** la clasificación A/B/C/D usará estos tamizajes.
+
+---
+
 ### FASE 4 — Clasificación de Alumnos A/B/C/D (3-4 días)
 
 **¿Qué lograremos?** Después de aplicar los instrumentos, el sistema asigna automáticamente el grupo del alumno.
@@ -874,6 +911,20 @@ El repositorio tiene reglas estrictas que **debemos respetar**:
 - [ ] **Flujo original de clasificación.** La idea inicial era: encuesta de clasificación → el alumno cae en un grupo (A/B/C/D) → **según su grupo** se le aplican las pruebas para detectar alguna enfermedad o discapacidad. El plan v2 funciona al revés (los 5 instrumentos determinan el grupo). Confirmar con el departamento cuál es el flujo real, porque cambia el diseño de las Fases 3 y 4.
 - [ ] ¿Hay **encuestas distintas por carrera** o son las mismas para todos los alumnos?
 - [ ] **Roles exactos de los psicólogos:** ¿todos tienen los mismos permisos o hay roles distintos (por ejemplo, un coordinador que ve a todos los alumnos)?
+- [ ] **Instrumentos para adolescentes aplicados a universitarios.** PHQ-9A y ASQ-A están pensados para adolescentes y ASSIST-A para 12–17 años, pero casi todos los alumnos del TecNM son mayores de edad. ¿El departamento los aplica igual a universitarios, o deberían usarse las versiones para adultos? (Por ahora el sistema no filtra por edad y muestra la población solo como dato.)
+- [x] **ASSIST: pregunta P5 con tabaco.** En el ASSIST original la P5 (incumplimiento de responsabilidades) no se aplica al tabaco. **Resuelto (26/nov/2026):** el PDF del departamento (`docs/fuentes-departamento/ASSIST-A.pdf`) sí incluye Tabaco en la tabla de la P5, así que se queda como el plan.
+- [ ] **ASSIST-A autoaplicado.** El PDF del ASSIST-A del departamento indica "Aplicación: Entrevista estructurada". En el sistema se incluye en el Google Form, que el alumno contesta solo. Hay que confirmar con el departamento si se puede autoaplicar o si debe quedar solo en consulta (pantalla de la Fase 3).
+- [ ] **Redacción para lectura directa del alumno.** El formulario usa los títulos cortos del catálogo (en consumo de sustancias, "Tabaco · Deseo intenso o urgencia de consumo (últimos 3 meses)"), porque el PDF del ASSIST-A no trae la redacción completa de cada pregunta (es un formato de entrevista). El departamento debe validar que esa redacción se entiende al leerla el alumno. Además, el periodo "(últimos 3 meses)" de P3, P4 y P5 es una **inferencia** del encabezado del PDF ("Periodo: Vida y últimos 3 meses"); el PDF solo lo indica para P2 (P6 y P7 lo traen en sus opciones).
+- [ ] **Cómo debe presentarse el formulario al alumno.** Para que no se sienta evaluado, desde el 27/nov/2026 el formulario no muestra nombres de instrumentos: las preguntas son solo su texto y las secciones tienen títulos neutros ("Parte 1 de 5 · Cómo te has sentido últimamente", "Parte 2 de 5 · Tu ánimo y tu energía", "Parte 3 de 5 · Experiencias difíciles", "Parte 4 de 5 · Pensamientos y sentimientos", "Parte 5 de 5 · Consumo de sustancias"). Confirmar con el departamento:
+  - si está de acuerdo con esta presentación y con esos títulos;
+  - el título del formulario (hoy "Tamizaje socioemocional — Departamento de Psicología TecNM Monclova");
+  - si la sección de identificación debe ir al inicio o al final;
+  - si se quita la línea "Población: …" de cada sección, como se hizo (dato del instrumento, no instrucción para el alumno), o se vuelve a mostrar.
+- [ ] **Texto de la introducción del formulario (provisional).** Texto actual, pendiente de validación del departamento: «Este cuestionario es del Departamento de Psicología del TecNM Campus Monclova. Nos ayuda a conocer cómo te encuentras, para ofrecerte apoyo a tiempo si lo necesitas. Tus respuestas son confidenciales: solo las lee el personal de psicología del departamento. Si tus respuestas indican que podrías necesitar apoyo, el Departamento de Psicología se pondrá en contacto contigo. No es un examen: no hay respuestas buenas ni malas. Es un tamizaje; sus resultados no constituyen un diagnóstico.» Mientras no se valide, el formulario muestra la nota "[Texto provisional, pendiente de validación del Departamento de Psicología.]". Confirmar también:
+  - quién lee exactamente las respuestas (¿solo psicólogos, o también coordinación o tutores?) y los límites de la confidencialidad;
+  - en cuánto tiempo y por qué medio se contacta al alumno;
+  - si se agregan datos de contacto de apoyo inmediato (por ejemplo, el teléfono del departamento o una línea de crisis), porque el formulario incluye preguntas de riesgo suicida;
+  - si hace falta un aviso de privacidad o consentimiento informado.
 
 ---
 

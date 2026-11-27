@@ -1,0 +1,73 @@
+namespace TecNM.Api.Modules.Screenings;
+
+public sealed record ImportInstrumentResult(
+    string Code, string Status, int? TotalScore, string? RiskLevel, bool CriticalFlag, string? Error);
+
+public sealed record ImportRowResult(
+    int Row,
+    string Status,                       // "New" | "Duplicate" | "Error"
+    string? StudentNumber,
+    string? StudentName,
+    bool StudentIsNew,
+    DateTimeOffset? SubmittedAt,
+    int? Semester,
+    IReadOnlyList<ImportInstrumentResult> Instruments,
+    IReadOnlyList<string> Errors);
+
+// "Revisar de inmediato": toda fila no duplicada con respuesta crítica de riesgo, aunque se rechace.
+public sealed record CriticalAlertItem(
+    int Row,
+    string? StudentNumber,
+    string? StudentName,
+    string InstrumentCode,
+    string Answer,
+    string Details,
+    bool InErrorRow,
+    string? RejectionReason,
+    Guid? AssessmentId);
+
+public sealed record ImportPreview(
+    string? FileName,
+    string FileSha256,
+    int TotalRows,
+    int NewRows,
+    int DuplicateRows,
+    int ErrorRows,
+    int NewStudents,
+    IReadOnlyList<string> FileWarnings,
+    IReadOnlyList<string> BlockingErrors,
+    IReadOnlyList<CriticalAlertItem> CriticalAlerts,
+    IReadOnlyList<ImportRowResult> Rows,
+    Guid? ImportId,
+    DateTimeOffset? ImportedAt,
+    int AssessmentsCreated);
+
+public sealed record ImportHistoryItem(
+    Guid Id, DateTimeOffset ImportedAt, string ImportedBy, string Source, string? FileName,
+    int TotalRows, int NewRows, int DuplicateRows, int ErrorRows, int CreatedStudents, int AssessmentsCreated, int CriticalCount);
+
+public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int Limit, int Total);
+
+public sealed record ScreeningInstrumentItem(
+    string Code, string RiskLevel, int? TotalScore, bool CriticalFlag, Guid AssessmentId);
+
+public sealed record ScreeningStudentItem(
+    Guid StudentId, string StudentNumber, string Name, string ProgramName, int? Semester,
+    DateTimeOffset LastSubmittedAt, int SubmissionsCount, bool LatestCritical, bool HistoryCritical,
+    IReadOnlyList<ScreeningInstrumentItem> Instruments);
+
+public sealed record ScreeningSubmissionItem(
+    Guid Id, DateTimeOffset SubmittedAt, int? Semester, DateTimeOffset ImportedAt, string ImportedBy,
+    IReadOnlyList<ScreeningInstrumentItem> Instruments);
+
+public sealed record ManualAssessmentItem(
+    Guid AssessmentId, DateTimeOffset AppliedAt, string Code, string RiskLevel, int? TotalScore, bool CriticalFlag);
+
+public sealed record ScreeningStudentDetail(
+    Guid StudentId, string StudentNumber, string Name, string ProgramName, string InstitutionalEmail,
+    IReadOnlyList<ScreeningSubmissionItem> Submissions, IReadOnlyList<ManualAssessmentItem> ManualAssessments);
+
+// Filtros de la lista, tal como llegan en la query string (el service valida y responde en es-MX).
+public sealed record ScreeningListQuery(
+    string? Q, bool Critical, string? Instrument, string? Level, string? From, string? To,
+    bool LastImport, string? Sort, int? Page, int? Limit);

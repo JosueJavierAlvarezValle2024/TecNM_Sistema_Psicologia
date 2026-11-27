@@ -9,8 +9,10 @@ using TecNM.Api.Core.Entities;
 using TecNM.Api.Data;
 using TecNM.Api.Modules.Appointments;
 using TecNM.Api.Modules.Auth;
+using TecNM.Api.Modules.Instruments;
 using TecNM.Api.Modules.People;
 using TecNM.Api.Modules.Psychologists;
+using TecNM.Api.Modules.Screenings;
 
 const string FrontendCors = "Frontend";
 
@@ -81,6 +83,10 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<PeopleService>();
 builder.Services.AddScoped<PsychologistsService>();
 builder.Services.AddScoped<AppointmentsService>();
+builder.Services.AddSingleton<ScoringService>();
+builder.Services.AddScoped<InstrumentsService>();
+builder.Services.AddScoped<ScreeningImportService>();
+builder.Services.AddScoped<ScreeningsQueryService>();
 builder.Services.AddScoped<PasswordHasher<User>>();
 builder.Services.AddSingleton(jwtSettings);
 builder.Services.AddCors(options => options.AddPolicy(FrontendCors, policy =>

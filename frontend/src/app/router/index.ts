@@ -4,7 +4,10 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { appointmentRoutes } from '../../modules/appointments'
 import { authRoutes, authenticatedAuthRoutes, useCurrentUser } from '../../modules/auth'
 import type { UserRole } from '../../modules/auth'
+import { instrumentRoutes } from '../../modules/instruments'
 import { psychologistRoutes } from '../../modules/psychologist-dashboard'
+import { screeningRoutes } from '../../modules/screenings'
+import { assessmentRoutes } from '../../modules/student-assessments'
 import {
   clearSessionMarker,
   hasActiveSession,
@@ -25,7 +28,10 @@ const router = createRouter({
       path: '/',
       component: () => import('../layouts/MainLayout.vue'),
       meta: { requiresAuth: true },
-      children: [...authenticatedAuthRoutes, ...psychologistRoutes, ...appointmentRoutes],
+      children: [
+        ...authenticatedAuthRoutes, ...psychologistRoutes, ...appointmentRoutes, ...instrumentRoutes, ...assessmentRoutes,
+        ...screeningRoutes,
+      ],
     },
   ],
   scrollBehavior(to, _from, savedPosition) {
@@ -69,6 +75,12 @@ const routeTitles: Record<string, string> = {
   login: 'Acceso institucional | TecNM',
   'psychologist-dashboard': 'Panel del psicólogo | TecNM',
   agenda: 'Agenda | TecNM',
+  instruments: 'Instrumentos | TecNM',
+  'instrument-apply': 'Aplicar instrumento | TecNM',
+  'assessment-result': 'Resultado | TecNM',
+  screenings: 'Tamizajes | TecNM',
+  'screening-import': 'Importar respuestas | TecNM',
+  'screening-student': 'Historial de tamizaje | TecNM',
 }
 
 router.afterEach((to) => {
