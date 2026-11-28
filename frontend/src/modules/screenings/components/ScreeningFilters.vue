@@ -66,17 +66,28 @@ function toggleGroup(group: GroupFilter): void {
           Agregados en mi última importación
         </UiChip>
       </UiLayout>
-      <div class="group-filter" role="group" aria-labelledby="group-filter-label">
+      <div class="group-filter" role="group" aria-labelledby="group-filter-label" aria-describedby="group-filter-help">
         <span id="group-filter-label" class="group-filter-label">Grupo de atención</span>
+        <span id="group-filter-help" class="group-filter-help">Puedes elegir varios grupos.</span>
         <UiLayout kind="row">
+          <!-- "Todos": activo cuando no hay grupo elegido; al pulsarlo quita la selección del filtro de grupo. -->
+          <UiChip
+            class="group-chip"
+            :pressed="filters.groups.length === 0"
+            :disabled="disabled"
+            @click="filters.groups.length && emit('change', { groups: [] })"
+          >
+            <span v-if="filters.groups.length === 0" class="chip-check" aria-hidden="true">✓</span>Todos
+          </UiChip>
           <UiChip
             v-for="group in GROUP_FILTERS"
             :key="group"
+            class="group-chip"
             :pressed="filters.groups.includes(group)"
             :disabled="disabled"
             @click="toggleGroup(group)"
           >
-            {{ groupLabel(group) }}
+            <span v-if="filters.groups.includes(group)" class="chip-check" aria-hidden="true">✓</span>{{ groupLabel(group) }}
           </UiChip>
         </UiLayout>
       </div>
@@ -133,5 +144,14 @@ function toggleGroup(group: GroupFilter): void {
 <style scoped>
 .group-filter { display: grid; gap: 8px; }
 .group-filter-label { color: var(--color-text-primary); font-size: 0.875rem; font-weight: 600; }
+.group-filter-help { color: var(--color-text-secondary); font-size: 0.875rem; }
+/* Botón de grupo elegido: palomita y borde más fuerte (borde + sombra interior, sin cambiar el tamaño). Solo en este módulo. */
+.group-chip[aria-pressed="true"] {
+  /* --color-border-focus: azul marino en claro (11.4:1) y azul claro en oscuro (6.5:1); --color-primary en oscuro solo da 2.6:1. */
+  border-color: var(--color-border-focus);
+  box-shadow: inset 0 0 0 1px var(--color-border-focus);
+  font-weight: 600;
+}
+.chip-check { margin-right: 6px; font-weight: 700; }
 .filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; align-items: start; }
 </style>
