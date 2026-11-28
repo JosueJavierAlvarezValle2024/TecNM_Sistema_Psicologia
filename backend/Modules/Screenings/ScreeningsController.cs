@@ -91,6 +91,10 @@ public sealed class ScreeningsController(ScreeningsQueryService queryService) : 
         Map(await queryService.ListAsync(User,
             new ScreeningListQuery(q, critical, instrument, level, from, to, lastImport, sort, page, limit, group), cancellationToken));
 
+    [HttpGet("summary")]
+    public async Task<IActionResult> Summary(CancellationToken cancellationToken) =>
+        Map(await queryService.SummaryAsync(User, cancellationToken));
+
     [HttpGet("students/{studentId:guid}")]
     public async Task<IActionResult> Student(Guid studentId, CancellationToken cancellationToken) =>
         Map(await queryService.GetStudentAsync(User, studentId, cancellationToken));

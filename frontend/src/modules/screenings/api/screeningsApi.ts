@@ -1,6 +1,6 @@
 import { http } from '../../../shared/api/http'
 import type {
-  ImportPreview, PagedResult, ScreeningFilters, ScreeningStudentDetail, ScreeningStudentItem,
+  ImportPreview, PagedResult, ScreeningFilters, ScreeningStudentDetail, ScreeningStudentItem, ScreeningSummary,
 } from '../types/screening'
 
 export const PAGE_SIZE = 20
@@ -56,5 +56,11 @@ export async function getMaxScores(): Promise<Record<string, number | null>> {
 
 export async function getScreeningStudent(studentId: string): Promise<ScreeningStudentDetail> {
   const { data } = await http.get<ScreeningStudentDetail>(`/screenings/students/${encodeURIComponent(studentId)}`)
+  return data
+}
+
+// Contadores del panel del psicólogo (Fase 5).
+export async function getScreeningSummary(): Promise<ScreeningSummary> {
+  const { data } = await http.get<ScreeningSummary>('/screenings/summary')
   return data
 }

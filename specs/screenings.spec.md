@@ -299,6 +299,15 @@ Lista de alumnos con al menos una respuesta importada. Una fila por alumno con s
 
 `200` con `{ items, page, limit, total }`. Cada elemento trae: `studentId`, `studentNumber`, `name`, `programName`, `semester` (de la respuesta más reciente), `lastSubmittedAt`, `submissionsCount`, `latestCritical`, `historyCritical` y `instruments` (por instrumento de la respuesta más reciente: `code`, `riskLevel`, `totalScore`, `criticalFlag`, `assessmentId`).
 
+### `GET /api/screenings/summary` (Fase 5)
+
+Contadores del panel: `{ totalStudents, criticalStudents, groups: { A, B, C, D, none } }`.
+
+- Usa la misma población y el mismo `ClassifyAsync` que la lista. Por eso cada cifra es igual al `total` de `GET /api/screenings/students` con `critical=true` o `group=X`.
+- `criticalStudents` cuenta solo las alertas de tamizajes importados (`history_critical`), igual que el filtro "Con alertas".
+
+Detalle en [patient-records.spec.md](patient-records.spec.md).
+
 ### `GET /api/screenings/students/{studentId}`
 Datos del alumno (nombre, matrícula, carrera, correo institucional) y **todas** sus respuestas, de la más reciente a la más vieja. Cada respuesta trae su fecha, semestre, importación y aplicaciones con nivel, puntaje y alerta. Además lista las aplicaciones manuales de la Fase 3 que el psicólogo tiene permiso de ver, marcadas como "Aplicado en consulta". `404` si el alumno no existe o no tiene tamizajes visibles.
 

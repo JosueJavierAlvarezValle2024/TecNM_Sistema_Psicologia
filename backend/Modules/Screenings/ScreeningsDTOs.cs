@@ -84,3 +84,6 @@ public sealed record ClassificationReason(
 public sealed record StudentClassification(
     string? Group, string? Label, string? SuggestedAction, bool Incomplete, IReadOnlyList<string> Missing,
     IReadOnlyList<ClassificationReason> Reasons);
+
+// Contadores del panel (Fase 5): Groups trae A, B, C, D y "none" (sin grupo).
+public sealed record ScreeningSummary(int TotalStudents, int CriticalStudents, IReadOnlyDictionary<string, int> Groups);

@@ -21,6 +21,12 @@ defineProps<{ student: ScreeningStudentItem }>()
       <GroupBadge :code="student.group.code" :label="student.group.label" :incomplete="student.group.incomplete" />
       <UiBadge v-if="student.latestCritical" tone="danger">Alerta crítica</UiBadge>
       <UiBadge v-else-if="student.historyCritical" tone="warning">Alerta crítica en el historial</UiBadge>
+      <!-- Fase 5 (aditivo): expediente completo del alumno. -->
+      <RouterLink
+        class="record-link"
+        :to="{ name: 'student-record', params: { studentId: student.studentId } }"
+        :aria-label="`Ver expediente de ${student.name}`"
+      >Ver expediente</RouterLink>
     </div>
     <p class="student-meta">
       {{ student.studentNumber }} · {{ student.programName }}<template v-if="student.semester"> · semestre {{ student.semester }}</template>
@@ -42,5 +48,7 @@ defineProps<{ student: ScreeningStudentItem }>()
 .student-row:last-child { border-bottom: 0; padding-bottom: 0; }
 .student-row-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .student-name { color: var(--color-primary); font-weight: 600; font-size: 1rem; overflow-wrap: anywhere; }
+/* --color-border-focus: azul marino en claro (11.4:1) y azul claro en oscuro (6.5:1); --color-primary en oscuro da ~2.5:1. */
+.record-link { margin-left: auto; color: var(--color-border-focus); font-weight: 600; font-size: 0.875rem; min-height: 44px; display: inline-flex; align-items: center; }
 .student-meta { margin: 0; color: var(--color-text-secondary); font-size: 0.875rem; overflow-wrap: anywhere; }
 </style>

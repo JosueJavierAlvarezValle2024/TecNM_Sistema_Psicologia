@@ -35,6 +35,19 @@ No cambian: `http.ts`, `UiShell`, `UiSidebar`, `global.css`, `AGENTS.md`, backen
 
 Desde la Fase 2 el panel incluye una tarjeta "Citas de hoy" arriba de la ficha (detalle en la [spec de citas](../../appointments/specs/appointments.spec.md)). Es solo lectura (`AppointmentList` con `readonly`) y un botón "Ver agenda" lleva a `/agenda`. Se consulta con `GET /appointments/today` aparte de la ficha: si una falla, la otra se muestra igual; 401, 403 y 404 los atiende la consulta de la ficha, y la tarjeta se oculta cuando hay `404`. El botón del encabezado ("Actualizar información" o "Reintentar") recarga ambas consultas y se deshabilita mientras cualquiera está cargando. El resto del panel (ficha, estados y guard) no cambia.
 
+## Resumen con contadores (Fase 5)
+
+Arriba de "Citas de hoy" hay una sección "Resumen" con tarjetas de indicadores (`components/DashboardSummary.vue`). Cada tarjeta es un enlace. Detalle en la [spec de la Fase 5](../../../../../specs/patient-records.spec.md).
+
+| Tarjeta | Muestra | Lleva a |
+| --- | --- | --- |
+| Citas de hoy | Total y pendientes, con los datos de `GET /appointments/today` que ya se consultaban. | `/agenda` |
+| Con alerta crítica en el tamizaje | Alumnos con alerta, incluidas las del historial. | `/screenings?critical=true` |
+| Grupos D, C, B, A y "Sin grupo" | `GroupBadge` y la cifra. | `/screenings?group=X` |
+
+- `GET /screenings/summary` se consulta aparte. Si falla, solo esa sección muestra un `UiAlert danger`.
+- "Actualizar información" recarga las tres consultas y se deshabilita mientras alguna carga.
+
 ## Sesión y rol
 
 `session_exp` solo dice si hay sesión; `auth_token` es httpOnly. El rol se obtiene de `UserResponse.role`.

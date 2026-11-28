@@ -114,6 +114,9 @@ Contrato y reglas en `specs/classification.spec.md`. **El frontend no calcula el
 ### Lista (`/screenings`)
 - Cada fila muestra la etiqueta de grupo junto al nombre. Si está incompleto, una línea "Tamizaje incompleto: faltan ASQ-A, ASSIST-A.".
 - Filtro "Grupo de atención" con `UiChip`: "Grupo A", "Grupo B", "Grupo C", "Grupo D", "Sin grupo"; se pueden combinar. En la URL: `?group=C,D` (`none` = sin grupo).
+  - **Selección evidente (27/nov/2026):** cada botón activo lleva una palomita "✓" (decorativa, `aria-hidden`) y un borde más fuerte en `--color-border-focus` (contraste 11.4:1 en claro y 6.5:1 en oscuro; borde + sombra interior, sin cambiar el tamaño del botón), además del fondo. El estado lo anuncia el lector de pantalla con `aria-pressed` (lo pone `UiChip`). Estilos solo en el módulo; `UiChip` y los tokens no cambian.
+  - Texto de ayuda debajo del título: "Puedes elegir varios grupos." (ligado al grupo de botones con `aria-describedby`).
+  - Primer botón **"Todos"**: aparece activo cuando no hay ningún grupo elegido; al pulsarlo quita la selección del filtro de grupo (los demás filtros no cambian). La lógica del filtro no cambia.
 - Orden nuevo "Grupo de atención (D primero)" (`sort=group`), también en la URL.
 - Los chips y el selector se deshabilitan mientras carga.
 
@@ -187,3 +190,9 @@ El color nunca es la única señal: cada badge lleva el texto del nivel o de la 
 - `alumno` y `admin` no ven "Tamizajes" y son redirigidos a `/`.
 - Las pantallas de la Fase 3 siguen igual.
 - `npm run build`, `check-layout.mjs`, sin colores literales, revisión en claro, oscuro, 375 px y 1280 px.
+
+## Expediente (Fase 5, aditivo)
+
+- Cada fila de la lista (`ScreeningStudentRow`) tiene el enlace "Ver expediente" a `/screenings/students/:studentId/record` (módulo `patient-records`). El nombre del alumno sigue llevando al historial de tamizaje.
+- `index.ts` exporta además `GroupBadge`, `GroupCard`, `shortName`, `getScreeningSummary`, `getMaxScores` y los tipos que usa el expediente.
+- `getScreeningSummary()` llama a `GET /screenings/summary` para los contadores del panel. Spec: [patient-records.spec.md](../../../../../specs/patient-records.spec.md).

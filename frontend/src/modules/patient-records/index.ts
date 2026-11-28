@@ -1,0 +1,1 @@
+export { patientRecordRoutes } from './routes'

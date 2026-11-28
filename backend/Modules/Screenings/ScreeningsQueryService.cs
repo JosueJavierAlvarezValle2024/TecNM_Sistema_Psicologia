@@ -163,9 +163,20 @@ public sealed class ScreeningsQueryService(TecNMDbContext dbContext)
         var psychologistId = await ResolvePsychologistAsync(principal, cancellationToken);
         if (psychologistId is null) return ServiceResult<ScreeningStudentDetail>.NoProfile();
 
+        var detail = await LoadStudentDetailAsync(studentId, psychologistId.Value, cancellationToken);
+        if (detail is null || (detail.Submissions.Count == 0 && detail.ManualAssessments.Count == 0))
+            return ServiceResult<ScreeningStudentDetail>.NotFound();
+        return ServiceResult<ScreeningStudentDetail>.Ok(detail);
+    }
+
+    // Detalle del alumno con lo que ESTE psicólogo puede ver (Fase 3B + Fase 4). Lo reutiliza el expediente (Fase 5).
+    // Devuelve null solo si el alumno no existe; las listas pueden venir vacías.
+    public async Task<ScreeningStudentDetail?> LoadStudentDetailAsync(
+        Guid studentId, Guid psychologistId, CancellationToken cancellationToken)
+    {
         var student = await dbContext.Students.AsNoTracking().Include(item => item.Person).Include(item => item.Program)
             .SingleOrDefaultAsync(item => item.PersonId == studentId, cancellationToken);
-        if (student is null) return ServiceResult<ScreeningStudentDetail>.NotFound();
+        if (student is null) return null;
 
         var submissions = await dbContext.ScreeningSubmissions.AsNoTracking()
             .Where(item => item.StudentId == studentId)
@@ -173,22 +184,40 @@ public sealed class ScreeningsQueryService(TecNMDbContext dbContext)
             .Select(item => new { item.Id, item.SubmittedAt, item.Semester, item.Import.ImportedAt, item.Import.PsychologistId })
             .ToListAsync(cancellationToken);
         var manual = await dbContext.StudentAssessments.AsNoTracking()
-            .Where(item => item.StudentId == studentId && item.Source == "Manual" && item.PsychologistId == psychologistId.Value)
+            .Where(item => item.StudentId == studentId && item.Source == "Manual" && item.PsychologistId == psychologistId)
             .OrderByDescending(item => item.AppliedAt)
             .Select(item => new ManualAssessmentItem(item.Id, item.AppliedAt, item.Instrument.Code, item.RiskLevel, item.TotalScore, item.CriticalFlag))
             .ToListAsync(cancellationToken);
-        if (submissions.Count == 0 && manual.Count == 0) return ServiceResult<ScreeningStudentDetail>.NotFound();
-
         var names = await LoadNamesAsync(submissions.Select(item => item.PsychologistId).Distinct().ToList(), cancellationToken);
         var instruments = await LoadInstrumentItemsAsync(submissions.Select(item => (Guid?)item.Id).ToList(), cancellationToken);
-        var classification = (await ClassifyAsync([studentId], psychologistId.Value, cancellationToken))[studentId];
+        var classification = (await ClassifyAsync([studentId], psychologistId, cancellationToken))[studentId];
         var history = submissions.Select(item => new ScreeningSubmissionItem(item.Id, item.SubmittedAt, item.Semester, item.ImportedAt,
                 names.GetValueOrDefault(item.PsychologistId, "—"), instruments.TryGetValue(item.Id, out var list) ? list : []))
             .ToList();
-        return ServiceResult<ScreeningStudentDetail>.Ok(new ScreeningStudentDetail(student.PersonId, student.StudentNumber,
+        return new ScreeningStudentDetail(student.PersonId, student.StudentNumber,
             FullName(student.Person.FirstName, student.Person.LastName, student.Person.SecondLastName), student.Program.Name,
-            student.Person.InstitutionalEmail, history, manual, classification));
+            student.Person.InstitutionalEmail, history, manual, classification);
     }
+
+    // Contadores del panel (Fase 5). Misma población que la lista (student_latest_screenings) y mismo ClassifyAsync,
+    // así cada cifra es igual al total de GET /screenings/students con el filtro correspondiente.
+    public async Task<ServiceResult<ScreeningSummary>> SummaryAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
+    {
+        var psychologistId = await ResolvePsychologistAsync(principal, cancellationToken);
+        if (psychologistId is null) return ServiceResult<ScreeningSummary>.NoProfile();
+
+        var rows = await dbContext.StudentLatestScreenings.AsNoTracking()
+            .Select(item => new { item.StudentId, item.HistoryCritical })
+            .ToListAsync(cancellationToken);
+        var classifications = await ClassifyAsync(rows.Select(item => item.StudentId).ToList(), psychologistId.Value, cancellationToken);
+        var groups = GroupClassifier.Groups.Append(NoGroup).ToDictionary(code => code, _ => 0);
+        foreach (var classification in classifications.Values) groups[classification.Group ?? NoGroup]++;
+        return ServiceResult<ScreeningSummary>.Ok(new ScreeningSummary(rows.Count, rows.Count(item => item.HistoryCritical), groups));
+    }
+
+    // Ficha vigente del psicólogo en sesión (null si no la tiene). Lo reutiliza el expediente (Fase 5).
+    public Task<Guid?> ResolveActivePsychologistAsync(ClaimsPrincipal principal, CancellationToken cancellationToken) =>
+        ResolvePsychologistAsync(principal, cancellationToken);
 
     public async Task<ServiceResult<PagedResult<ImportHistoryItem>>> ListImportsAsync(
         ClaimsPrincipal principal, int? page, int? limit, CancellationToken cancellationToken)

@@ -859,6 +859,16 @@ public string AssignGroup(List<AssessmentResult> results)
 
 ### FASE 5 — Expediente del Alumno y Reportes (4-5 días)
 
+> **Fase 5 reducida (aprobada el 27/nov/2026, `specs/patient-records.spec.md`).**
+> - **Qué se hizo:**
+>   - Contadores en el panel (`GET /api/screenings/summary`).
+>   - Expediente del alumno (`GET /api/patients/{studentId}/record`, pantalla `/screenings/students/:id/record`).
+>   - PDF con jsPDF.
+> - **Sin tablas nuevas:** se reutilizan `GroupClassifier` y las consultas existentes.
+> - **Pendiente:** `patient_follow_ups`, cómo se da por atendida una alerta (D-3), la bitácora de grupos y los reportes `/api/reports/*`.
+>
+> Lo de abajo es el texto original.
+
 **¿Qué lograremos?** Vista completa del historial del alumno y exportación de datos.
 
 **Base de datos:**
@@ -872,7 +882,7 @@ public string AssignGroup(List<AssessmentResult> results)
 **Frontend (`patient-records/`):**
 - Ficha del alumno: datos + grupo + historial de evaluaciones + seguimiento
 - Timeline de atención
-- Exportación a PDF del expediente (jsPDF ya está en el frontend base)
+- Exportación a PDF del expediente con jsPDF (corrección del 27/nov/2026: jsPDF **no** viene en la plantilla base; se instala en la Fase 5 con `npm install jspdf`)
 
 ---
 

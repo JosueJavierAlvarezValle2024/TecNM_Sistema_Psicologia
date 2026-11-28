@@ -269,6 +269,18 @@ public sealed class AppointmentsService(TecNMDbContext dbContext)
         return neighbours.Any(item => item.ScheduledAt.AddMinutes(item.DurationMin) > start);
     }
 
+    // Todas las citas del psicólogo indicado con un alumno, sin rango de fechas (expediente, Fase 5).
+    // Cada psicólogo ve solo sus citas: el llamador pasa la ficha vigente del usuario en sesión.
+    public async Task<IReadOnlyList<AppointmentResponse>> ListForStudentAsync(
+        Guid psychologistId, Guid studentId, CancellationToken cancellationToken)
+    {
+        var items = await WithStudent()
+            .Where(item => item.PsychologistId == psychologistId && item.StudentId == studentId)
+            .OrderBy(item => item.ScheduledAt).ThenBy(item => item.Id)
+            .ToListAsync(cancellationToken);
+        return items.Select(ToResponse).ToList();
+    }
+
     private IQueryable<Appointment> WithStudent() =>
         dbContext.Appointments.AsNoTracking()
             .Include(item => item.Student).ThenInclude(item => item.Person)

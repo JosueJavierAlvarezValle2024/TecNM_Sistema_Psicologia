@@ -5,6 +5,7 @@ import { appointmentRoutes } from '../../modules/appointments'
 import { authRoutes, authenticatedAuthRoutes, useCurrentUser } from '../../modules/auth'
 import type { UserRole } from '../../modules/auth'
 import { instrumentRoutes } from '../../modules/instruments'
+import { patientRecordRoutes } from '../../modules/patient-records'
 import { psychologistRoutes } from '../../modules/psychologist-dashboard'
 import { screeningRoutes } from '../../modules/screenings'
 import { assessmentRoutes } from '../../modules/student-assessments'
@@ -30,7 +31,7 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         ...authenticatedAuthRoutes, ...psychologistRoutes, ...appointmentRoutes, ...instrumentRoutes, ...assessmentRoutes,
-        ...screeningRoutes,
+        ...screeningRoutes, ...patientRecordRoutes,
       ],
     },
   ],
@@ -81,6 +82,7 @@ const routeTitles: Record<string, string> = {
   screenings: 'Tamizajes | TecNM',
   'screening-import': 'Importar respuestas | TecNM',
   'screening-student': 'Historial de tamizaje | TecNM',
+  'student-record': 'Expediente del alumno | TecNM',
 }
 
 router.afterEach((to) => {

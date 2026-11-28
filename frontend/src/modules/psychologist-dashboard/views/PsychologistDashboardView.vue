@@ -5,7 +5,10 @@ import { useRouter } from 'vue-router'
 import { UiAlert, UiBadge, UiBasePage, UiButton, UiCard, UiLayout } from '../../../shared/components'
 import { AppointmentList, getToday } from '../../appointments'
 import type { AppointmentResponse } from '../../appointments'
+import { getScreeningSummary } from '../../screenings'
+import type { ScreeningSummary } from '../../screenings'
 import { getMyProfile } from '../api/psychologistsApi'
+import DashboardSummary from '../components/DashboardSummary.vue'
 import type { PsychologistResponse } from '../types/psychologist'
 
 type Field = [string, string | null | undefined]
@@ -19,7 +22,11 @@ const errorMessage = ref('')
 const todayAppointments = ref<AppointmentResponse[]>([])
 const isLoadingToday = ref(false)
 const todayError = ref('')
-const isBusy = computed(() => isLoading.value || isLoadingToday.value)
+const summary = ref<ScreeningSummary | null>(null)
+const isLoadingSummary = ref(false)
+const summaryError = ref('')
+const isBusy = computed(() => isLoading.value || isLoadingToday.value || isLoadingSummary.value)
+const todayPending = computed(() => todayAppointments.value.filter((item) => item.status === 'Scheduled').length)
 
 const NOT_REGISTERED = 'No registrado'
 const display = (value: Field[1]): string => (value ? value : NOT_REGISTERED)
@@ -83,8 +90,25 @@ async function loadToday(): Promise<void> {
   }
 }
 
+// Contadores de tamizaje (Fase 5): consulta aparte; si falla, el resto del panel se muestra igual.
+async function loadSummary(): Promise<void> {
+  if (isLoadingSummary.value) return
+  isLoadingSummary.value = true
+  summaryError.value = ''
+  try {
+    summary.value = await getScreeningSummary()
+  } catch (error) {
+    summary.value = null
+    const status = isAxiosError(error) ? error.response?.status : undefined
+    if (status !== 401 && status !== 403 && status !== 404)
+      summaryError.value = 'No fue posible consultar el resumen de tamizajes. Verifica tu conexión e intenta nuevamente.'
+  } finally {
+    isLoadingSummary.value = false
+  }
+}
+
 async function refresh(): Promise<void> {
-  await Promise.all([loadProfile(), loadToday()])
+  await Promise.all([loadProfile(), loadToday(), loadSummary()])
 }
 
 onMounted(refresh)
@@ -98,7 +122,7 @@ onMounted(refresh)
   >
     <template #actions>
       <UiButton variant="secondary" :loading="isBusy" :disabled="isBusy" @click="refresh">
-        {{ errorMessage || todayError ? 'Reintentar' : 'Actualizar información' }}
+        {{ errorMessage || todayError || summaryError ? 'Reintentar' : 'Actualizar información' }}
       </UiButton>
     </template>
     <UiLayout kind="stack" :aria-busy="isLoading">
@@ -109,6 +133,16 @@ onMounted(refresh)
         </UiAlert>
         <UiAlert v-else-if="errorMessage" tone="danger" :title="errorMessage" />
       </div>
+      <section v-if="!isNotFound" id="summary" class="summary-section" aria-labelledby="summary-title" :aria-busy="isLoadingSummary">
+        <h2 id="summary-title" class="summary-title">Resumen</h2>
+        <UiAlert v-if="isLoadingSummary && !summary" tone="info" title="Consultando el resumen…" />
+        <UiAlert v-else-if="summaryError" tone="danger" :title="summaryError" />
+        <DashboardSummary
+          :summary="summary"
+          :today-total="isLoadingToday || todayError ? null : todayAppointments.length"
+          :today-pending="todayPending"
+        />
+      </section>
       <UiCard v-if="!isNotFound" id="today" title="Citas de hoy">
         <UiAlert v-if="isLoadingToday" tone="info" title="Consultando tus citas…" />
         <UiAlert v-else-if="todayError" tone="danger" :title="todayError" />
@@ -134,6 +168,8 @@ onMounted(refresh)
 </template>
 
 <style scoped>
+.summary-section { display: grid; gap: 12px; }
+.summary-title { margin: 0; color: var(--color-text-primary); font-size: 1.125rem; }
 .identity-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
 .identity-list > div { min-width: 0; padding: 12px 16px; border-top: 1px solid var(--color-border-light); }
 .identity-list dt { color: var(--color-gray-600); font-size: 0.875rem; }

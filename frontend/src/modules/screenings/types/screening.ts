@@ -161,3 +161,10 @@ export interface ScreeningFilters {
   groups: GroupFilter[]
   page: number
 }
+
+// Contadores del panel (Fase 5): cada cifra = total de la lista con ese filtro. groups trae A, B, C, D y none.
+export interface ScreeningSummary {
+  totalStudents: number
+  criticalStudents: number
+  groups: Record<GroupFilter, number>
+}
