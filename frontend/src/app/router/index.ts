@@ -89,4 +89,37 @@ router.afterEach((to) => {
   document.title = routeTitles[String(to.name)] ?? 'Mi información | TecNM'
 })
 
+// "Atrás"/"Adelante" pueden restaurar la página entera desde la caché del navegador (bfcache):
+// no se ejecuta el guard ni se pide nada a la API, y se verían los datos de antes de cerrar sesión.
+// index.html se sirve con Cache-Control: no-store para evitarlo; esto es la segunda capa:
+// se oculta la página, se revalida la sesión contra el servidor y, si ya no existe, se va al login.
+async function revalidateRestoredPage(): Promise<void> {
+  const route = router.currentRoute.value
+  if (!route.meta.requiresAuth) return
+
+  const { clearCurrentUser, ensureCurrentUser } = useCurrentUser()
+  const toLogin = () => router.replace({ name: 'login', query: { redirect: route.fullPath } })
+  clearCurrentUser()
+  document.documentElement.style.visibility = 'hidden'
+  try {
+    if (!hasActiveSession()) {
+      clearSessionMarker()
+      await toLogin()
+      return
+    }
+    await ensureCurrentUser()
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 401) {
+      clearSessionMarker()
+      await toLogin()
+    }
+  } finally {
+    document.documentElement.style.visibility = ''
+  }
+}
+
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) void revalidateRestoredPage()
+})
+
 export default router

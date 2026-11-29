@@ -55,3 +55,21 @@ Este archivo añade responsabilidades frontend. Contratos HTTP, DTOs, cookies y 
 - Navegación enlaza solo secciones reales. Se retira catálogo de demostración de la vista.
 - Se conserva diseño institucional: azul #1B396A, oro #C5A059, fondo #F4F6F9, superficie #FFFFFF, texto #1E293B; tipografía y temas existentes. Nombre encabeza ficha, datos alineados a izquierda, dos columnas adaptables a una.
 - Revisión del diseño: se reutiliza identidad TecNM existente; no añadir métricas, gráficas ni animaciones sin función.
+
+## Cerrar sesión y botón "Atrás" (29/nov/2026)
+
+- **Causa del problema:** tras cerrar sesión, "Atrás" mostraba la pantalla anterior con sus datos. Era el **bfcache** del navegador: al volver a una página de otro documento, Chrome la restaura entera desde su caché (JavaScript, memoria y datos pintados), sin ejecutar el guard del router ni pedir nada a la API.
+  - Navegando solo dentro de la aplicación, el guard ya mandaba al login.
+- **Corrección en tres capas:**
+  1. **`index.html` sin caché:** nginx (`frontend/docker/default.conf`) lo sirve con `Cache-Control: no-store`, para que el navegador no guarde la página en el bfcache. Los archivos de `/assets/`, que llevan hash, conservan su caché.
+  2. **Revalidación al restaurar** (`app/router/index.ts`): si llega un `pageshow` con `persisted` en una ruta protegida:
+     - oculta la página y limpia el usuario en memoria;
+     - si no hay marca de sesión, va al login;
+     - si hay marca, consulta `/auth/me`: con 401 va al login, y si la sesión sigue vigente vuelve a mostrar la página.
+  3. **Usuario en memoria** (`useCurrentUser`): `clearCurrentUser` también descarta la consulta a `/auth/me` en curso, para que una respuesta tardía no vuelva a guardar al usuario.
+- **Lo que ya hacía `LogoutButton` y se conserva:**
+  - `POST /auth/logout`;
+  - limpiar el usuario en memoria y la marca `session_exp`;
+  - `router.replace({ name: 'login' })`, para no dejar la ruta actual en el historial.
+
+  Los datos de cada pantalla viven en sus componentes y se destruyen al ir al login; no hay otros datos guardados en memoria del módulo.
