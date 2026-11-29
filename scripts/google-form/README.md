@@ -9,7 +9,7 @@ Describe el evento traumático
 Alcohol · Deseo intenso o urgencia de consumo (últimos 3 meses)
 ```
 
-- **Identificación:** Matrícula, Nombre(s), Apellido paterno, Apellido materno, Carrera (lista desplegable), Semestre (1 a 15) y Año de ingreso. El correo institucional se recopila automáticamente.
+- **Identificación:** Matrícula (una letra y 8 o 9 dígitos, ver abajo), Nombre(s), Apellido paterno, Apellido materno, Carrera (lista desplegable), Semestre (1 a 15) y Año de ingreso. El correo institucional se recopila automáticamente.
 - **Introducción (texto provisional):** dice que el formulario es del Departamento de Psicología, que solo lo lee el personal de psicología y que, si las respuestas indican que el alumno puede necesitar apoyo, el departamento se pondrá en contacto. Está **pendiente de validación del departamento**, así que el formulario muestra la nota "[Texto provisional, pendiente de validación del Departamento de Psicología.]". Cuando el departamento lo apruebe, ajusta `INTRODUCCION` y cambia `INTRODUCCION_VALIDADA` a `true` en el script.
 - **Secciones con títulos neutros**, sin nombres de instrumentos. Cada una conserva la instrucción del periodo del catálogo:
 
@@ -48,6 +48,43 @@ En el formulario, en **Configuración**:
 - **Respuestas → Recopilar direcciones de correo electrónico:** "Verificado". Si la cuenta es de Google Workspace del TecNM, activa también **Restringir a usuarios de TecNM**, para que solo entren correos institucionales.
 - **Respuestas → Permitir que los encuestados editen las respuestas:** debe quedar **desactivado**. El script ya lo desactiva; solo confirma.
 - **Presentación → Mostrar barra de progreso:** activado.
+
+## Matrícula: formato y cómo actualizar un formulario ya creado
+
+Regla del sistema (`specs/student-number.spec.md`): la matrícula es **una letra (la de la carrera) seguida de 8 o 9 dígitos**, por ejemplo `I21500123`.
+
+- El sistema quita los espacios del inicio y del final y pasa la letra a mayúscula.
+- Al importar, rechaza la fila si la matrícula no cumple, aunque la fila siga apareciendo en "Revisar de inmediato" cuando trae una alerta crítica.
+
+El formulario **solo avisa** al alumno, antes de enviar:
+
+- Validación de la pregunta "Matrícula": expresión regular, **Coincide con**, patrón exacto `^ *[A-Za-z][0-9]{8,9} *$`. Acepta minúscula y espacios alrededor, porque el sistema los normaliza.
+- Texto de ayuda: `Una letra y 8 dígitos, como I21500123 (algunas matrículas tienen 9 dígitos).`
+
+Si el formulario **ya existe** (creado con una versión anterior del script, que solo pedía letras y números), hay dos caminos.
+
+**Camino A: volver a generarlo con el script.** Úsalo si todavía no se ha compartido con los alumnos o si no tiene respuestas.
+
+1. Entra a <https://script.google.com>, abre el proyecto "Formulario de tamizaje" y reemplaza todo `Código.gs` por la versión actual de `crear-formulario-tamizaje.gs`. Guarda.
+2. Ejecuta `crearFormularioTamizaje`. Se crea un formulario **nuevo** con un enlace nuevo.
+3. Haz la configuración manual de la sección anterior.
+4. Vincúlalo a una hoja nueva.
+5. Comparte el enlace nuevo con los alumnos y borra o cierra el formulario viejo desde Google Drive.
+
+Las respuestas del formulario viejo no se pasan al nuevo. Si ya tenía respuestas, descarga su CSV e impórtalo antes de cerrarlo.
+
+**Camino B: editar la validación a mano.** Úsalo si el formulario ya está compartido o tiene respuestas; conserva el enlace y las respuestas.
+
+1. Abre el formulario en modo edición y da clic en la pregunta **Matrícula**.
+2. Abajo a la derecha, en **⋮ (Más opciones)**, confirma que **Validación de respuesta** esté activada.
+3. En la fila de validación, elige **Expresión regular** y, en la segunda lista, **Coincide con**.
+4. En **Patrón** escribe exactamente: `^ *[A-Za-z][0-9]{8,9} *$`
+5. En **Texto de error personalizado** escribe: `Una letra y 8 dígitos, como I21500123 (algunas matrículas tienen 9 dígitos).`
+6. Los cambios se guardan solos. Para probarlo, abre la **Vista previa** (icono del ojo):
+   - Debe aceptar `I21500123`, `i215001234` y ` I21500123 `.
+   - Debe rechazar `D2600001`, `21500123` e `I 21500123`.
+
+Con cualquiera de los dos caminos, una matrícula mal escrita que llegue en un CSV viejo se rechaza al importar, con un mensaje que explica el formato.
 
 ## Cómo exportar las respuestas para el sistema
 

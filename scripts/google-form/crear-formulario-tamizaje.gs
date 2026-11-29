@@ -472,8 +472,10 @@ function crearFormularioTamizaje() {
     .setHelpText('Usa tu correo institucional y escribe tu matrícula exactamente como aparece en tu credencial.');
   form.addTextItem().setTitle('Matrícula').setRequired(true)
     .setValidation(FormApp.createTextValidation()
-      .requireTextMatchesPattern('^[A-Za-z0-9]{1,20}$')
-      .setHelpText('Solo letras y números, sin espacios.').build());
+      // Regla de matrícula (specs/student-number.spec.md): una letra + 8 o 9 dígitos. Acepta minúscula y espacios
+      // alrededor porque el sistema los normaliza; quien decide es el sistema al importar, aquí solo se avisa.
+      .requireTextMatchesPattern('^ *[A-Za-z][0-9]{8,9} *$')
+      .setHelpText('Una letra y 8 dígitos, como I21500123 (algunas matrículas tienen 9 dígitos).').build());
   form.addTextItem().setTitle('Nombre(s)').setRequired(true);
   form.addTextItem().setTitle('Apellido paterno').setRequired(true);
   form.addTextItem().setTitle('Apellido materno');

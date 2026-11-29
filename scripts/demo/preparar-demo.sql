@@ -2,8 +2,9 @@
 -- Se ejecuta con scripts/demo/preparar-demo.sh (que antes hace un respaldo con pg_dump).
 --
 -- Reglas:
---  * Solo toca citas con la marca created_by = 'script-demo@tecnm.example'. No modifica alumnos, tamizajes,
---    importaciones ni aplicaciones, ni las citas que se crearon desde la aplicación.
+--  * Solo toca citas con la marca created_by = 'script-demo@tecnm.example' y, para la importación en vivo, los 3 alumnos
+--    ficticios de docs/templates/tamizaje-demo-en-vivo.csv (correo @demo-en-vivo.invalid). No modifica otros alumnos,
+--    tamizajes, importaciones ni aplicaciones, ni las citas que se crearon desde la aplicación.
 --  * Se puede repetir: cada corrida borra sus citas anteriores y las vuelve a crear con fechas relativas a hoy.
 --  * Si una cita demo ya tiene una aplicación ligada (se aplicó un instrumento desde ella), NO se borra: se avisa.
 --  * Una cita nueva que chocaría con otra cita programada (del mismo psicólogo o del mismo alumno) no se crea: se avisa.
@@ -30,6 +31,41 @@ DELETE FROM appointments AS a
 WHERE a.created_by = 'script-demo@tecnm.example'
   AND NOT EXISTS (SELECT 1 FROM student_assessments AS s WHERE s.appointment_id = a.id);
 
+-- 1b. Importación EN VIVO de la demo (docs/templates/tamizaje-demo-en-vivo.csv): se borran los 3 alumnos ficticios
+--     de la corrida anterior (correo @demo-en-vivo.invalid y matrícula de la lista) con sus respuestas, aplicaciones
+--     importadas y la importación que solo los contenía, para que al importarlo en vivo vuelvan a salir como NUEVOS.
+--     Si alguno tiene citas o aplicaciones en consulta (se usó en un ensayo), NO se borra y se avisa.
+CREATE TEMP TABLE live_students ON COMMIT DROP AS
+SELECT s.person_id,
+       EXISTS (SELECT 1 FROM appointments a WHERE a.student_id = s.person_id)
+         OR EXISTS (SELECT 1 FROM student_assessments a WHERE a.student_id = s.person_id AND a.source = 'Manual') AS in_use
+FROM students s JOIN people p ON p.id = s.person_id
+WHERE s.student_number IN ('I26999101', 'N24999102', 'E25999103') AND p.institutional_email LIKE '%@demo-en-vivo.invalid';
+
+DO $$
+DECLARE kept integer; removed integer;
+BEGIN
+    SELECT count(*) FILTER (WHERE in_use), count(*) FILTER (WHERE NOT in_use) INTO kept, removed FROM live_students;
+    IF kept > 0 THEN
+        RAISE NOTICE 'AVISO: % alumno(s) de la importación en vivo tienen citas o aplicaciones en consulta; no se borran (sus filas del CSV saldrán como respuestas nuevas de un alumno existente).', kept;
+    END IF;
+    IF removed > 0 THEN
+        RAISE NOTICE 'Importación en vivo: se borraron % alumno(s) de la corrida anterior para volver a importarlos como nuevos.', removed;
+    END IF;
+END $$;
+
+CREATE TEMP TABLE live_imports ON COMMIT DROP AS
+SELECT DISTINCT sub.import_id FROM screening_submissions sub
+WHERE sub.student_id IN (SELECT person_id FROM live_students WHERE NOT in_use)
+  AND NOT EXISTS (SELECT 1 FROM screening_submissions other
+                  WHERE other.import_id = sub.import_id
+                    AND other.student_id NOT IN (SELECT person_id FROM live_students WHERE NOT in_use));
+DELETE FROM student_assessments WHERE student_id IN (SELECT person_id FROM live_students WHERE NOT in_use);
+DELETE FROM screening_submissions WHERE student_id IN (SELECT person_id FROM live_students WHERE NOT in_use);
+DELETE FROM screening_imports WHERE id IN (SELECT import_id FROM live_imports);
+DELETE FROM students WHERE person_id IN (SELECT person_id FROM live_students WHERE NOT in_use);
+DELETE FROM people WHERE id IN (SELECT person_id FROM live_students WHERE NOT in_use);
+
 -- 2. Plan de citas. dia: 0 = hoy, -1 = día hábil anterior, 1 = siguiente día hábil, etc.
 --    Hoy se usa "relativo" (horas antes o después de la hora actual); los demás días, "hora" fija.
 CREATE TEMP TABLE demo_plan (
@@ -38,19 +74,19 @@ CREATE TEMP TABLE demo_plan (
 ) ON COMMIT DROP;
 
 INSERT INTO demo_plan VALUES
-    ('psicologo',  'M20260001', -2, '10:00', NULL,        60, 'Evaluación inicial',                             'Completed', 'Se acordó seguimiento semanal.'),
-    ('psicologo',  'D2600002',  -1, '09:00', NULL,        60, 'Entrevista inicial',                             'Cancelled', 'Cancelada por el alumno.'),
-    ('psicologo',  'M20240006', -1, '12:00', NULL,        60, 'Seguimiento académico',                          'NoShow',    'No se presentó a la cita.'),
-    ('psicologo',  'D2600005',   0, NULL,    '-2 hours',  60, 'Valoración por alerta crítica en el tamizaje',   'Scheduled', NULL),
-    ('psicologo',  'D2600004',   0, NULL,    '1 hour',    60, 'Valoración profesional',                         'Scheduled', NULL),
-    ('psicologo',  'D2600007',   1, '10:00', NULL,        60, 'Valoración profesional',                         'Scheduled', NULL),
-    ('psicologo',  'D2600003',   2, '11:00', NULL,        60, 'Seguimiento',                                    'Scheduled', NULL),
-    ('psicologo',  'M20260001',  3, '09:00', NULL,        60, 'Seguimiento',                                    'Scheduled', NULL),
-    ('psicologo2', 'D2600010',  -1, '11:00', NULL,        60, 'Psicoeducación y fortalecimiento',               'Completed', NULL),
-    ('psicologo2', 'D2600009',   0, NULL,    '-1 hour',   60, 'Valoración por riesgo inmediato en el tamizaje', 'Scheduled', NULL),
-    ('psicologo2', 'D2600006',   0, NULL,    '2 hours',   60, 'Primera entrevista',                             'Scheduled', NULL),
-    ('psicologo2', 'D2600011',   1, '12:00', NULL,        60, 'Valoración profesional',                         'Scheduled', NULL),
-    ('psicologo2', 'D2600013',   2, '10:00', NULL,        60, 'Completar el tamizaje (falta ASQ-A)',            'Scheduled', NULL);
+    ('psicologo',  'I20260001', -2, '10:00', NULL,        60, 'Evaluación inicial',                             'Completed', 'Se acordó seguimiento semanal.'),
+    ('psicologo',  'N24999002',  -1, '09:00', NULL,        60, 'Entrevista inicial',                             'Cancelled', 'Cancelada por el alumno.'),
+    ('psicologo',  'I20240006', -1, '12:00', NULL,        60, 'Seguimiento académico',                          'NoShow',    'No se presentó a la cita.'),
+    ('psicologo',  'E25999005',   0, NULL,    '-2 hours',  60, 'Valoración por alerta crítica en el tamizaje',   'Scheduled', NULL),
+    ('psicologo',  'M23999004',   0, NULL,    '1 hour',    60, 'Valoración profesional',                         'Scheduled', NULL),
+    ('psicologo',  'I22999007',   1, '10:00', NULL,        60, 'Valoración profesional',                         'Scheduled', NULL),
+    ('psicologo',  'G26999003',   2, '11:00', NULL,        60, 'Seguimiento',                                    'Scheduled', NULL),
+    ('psicologo',  'I20260001',  3, '09:00', NULL,        60, 'Seguimiento',                                    'Scheduled', NULL),
+    ('psicologo2', 'M24999010',  -1, '11:00', NULL,        60, 'Psicoeducación y fortalecimiento',               'Completed', NULL),
+    ('psicologo2', 'G25999009',   0, NULL,    '-1 hour',   60, 'Valoración por riesgo inmediato en el tamizaje', 'Scheduled', NULL),
+    ('psicologo2', 'H24999006',   0, NULL,    '2 hours',   60, 'Primera entrevista',                             'Scheduled', NULL),
+    ('psicologo2', 'E23999011',   1, '12:00', NULL,        60, 'Valoración profesional',                         'Scheduled', NULL),
+    ('psicologo2', 'N24999013',   2, '10:00', NULL,        60, 'Completar el tamizaje (falta ASQ-A)',            'Scheduled', NULL);
 
 -- 3. Fecha y hora de cada cita del plan.
 CREATE TEMP TABLE demo_rows ON COMMIT DROP AS
