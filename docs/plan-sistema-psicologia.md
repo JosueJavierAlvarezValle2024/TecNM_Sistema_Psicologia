@@ -958,11 +958,17 @@ El repositorio tiene reglas estrictas que **debemos respetar**:
 Comportamientos que vienen de la plantilla base, no de nuestros módulos. Se dejan como están para no modificar archivos compartidos; se anotan como sugerencia.
 
 - **El modo claro u oscuro no se recuerda al recargar (27/nov/2026).** `frontend/src/shared/composables/useTheme.ts` arranca siempre con la preferencia del sistema operativo (`prefers-color-scheme`) y el interruptor "Modo oscuro" solo cambia el tema en memoria. Si el equipo está en modo oscuro y el usuario elige claro, al recargar la página vuelve a oscuro (y al revés). Pasa en todas las pantallas (comprobado en Panel, Agenda y Tamizajes). Es el comportamiento documentado en `useTheme-spec.md` ("Recargar aplicación vuelve a preferencia del sistema"; "Persistencia de preferencia queda fuera de alcance actual").
-  - **Decisión:** se deja como está; no se modifica `useTheme.ts`.
-  - **Sugerencia para el docente:** guardar la elección en `localStorage` y usar la preferencia del sistema solo si el usuario nunca ha elegido (unas 5 líneas en `useTheme.ts` y su spec).
+  - **Decisión inicial:** dejarlo como estaba.
+  - **Actualización (29/nov/2026):** con autorización del usuario se cambió `useTheme.ts`. La elección se guarda en `localStorage` (clave `tecnm-theme`) y se lee al arrancar. El tema del sistema solo se usa si nunca se eligió uno, y hay `try/catch` por si no hay almacenamiento. También se actualizó `useTheme-spec.md`.
 - **Seed con una carrera que no existe en el campus (27/nov/2026).** `seed-development.sql` creaba "Ingeniería en Sistemas Computacionales" (ISC) y ponía en ella a los alumnos demo `M20260001`, `M20240006` y `M20220002`.
   - **Decisión:** se cambió el seed. Los alumnos pasan a Ingeniería Informática como `I20260001`, `I20240006` y `I20220002`, sin la carrera ISC. El título profesional de Alex Moreno pasa a Ingeniería Informática.
   - **Para comentar con el docente:** la lista completa de cambios a archivos de la plantilla está en `specs/student-number.spec.md`.
+- **"Atrás" tras cerrar sesión mostraba la pantalla protegida (29/nov/2026).** Era el bfcache del navegador: al volver a una página de otro documento, Chrome la restaura entera desde su caché, sin pasar por el guard ni por la API.
+  - **Corrección** (archivos de la plantilla):
+    - `frontend/docker/default.conf`: `index.html` con `Cache-Control: no-store`.
+    - `src/app/router/index.ts`: revalidación de la sesión en `pageshow` con `persisted`.
+    - `src/modules/auth/composables/useCurrentUser.ts`: al limpiar la sesión se descarta la consulta a `/auth/me` en curso.
+  - Detalle en `frontend/src/modules/auth/specs/auth.spec.md`.
 
 ---
 

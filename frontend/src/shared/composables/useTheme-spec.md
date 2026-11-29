@@ -7,12 +7,14 @@ Todas las llamadas a `useTheme()` reciben mismo estado mientras aplicación est�
 
 ## Comportamiento
 
-- Estado inicial usa `window.matchMedia('(prefers-color-scheme: dark)')`.
+- Estado inicial: la elección guardada en `localStorage` (clave `tecnm-theme`, valor `dark` o `light`). Si nunca se eligió, usa `window.matchMedia('(prefers-color-scheme: dark)')`.
 - `dark=true` asigna `data-theme="dark"` a `document.documentElement`.
 - `dark=false` asigna `data-theme="light"`.
 - Watch se ejecuta inmediatamente; tema queda aplicado al cargar módulo.
 - Tokens de `global.css` responden a atributo `data-theme`.
-- Estado no se guarda en cookies ni Web Storage. Recargar aplicación vuelve a preferencia del sistema.
+- Cada cambio de `dark` se guarda en `localStorage` (el arranque con el tema del sistema no se guarda). Recargar conserva la elección.
+- Lectura y escritura van en `try/catch`: si `localStorage` no está disponible, el tema funciona igual y solo no se recuerda.
+- No se guarda nada en cookies.
 - Cambios posteriores de preferencia del sistema no sustituyen elección activa. Agregar sincronización solo si producto lo requiere.
 
 ## Uso
@@ -37,4 +39,4 @@ MainLayout debe alojar control global de tema para conservarlo durante navegaci�
 
 - Composable requiere navegador porque usa `window` y `document` al importar módulo.
 - Si proyecto agrega SSR, proteger acceso al DOM y aplicar tema inicial desde servidor.
-- Persistencia de preferencia queda fuera de alcance actual.
+- Persistencia agregada el 29/nov/2026 (antes estaba fuera de alcance); ver sección 12 del plan del proyecto.
