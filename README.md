@@ -59,7 +59,7 @@ El frontend sirve la compilación Vue con Nginx; no tiene recarga automática. H
 
 | Usuario | Perfil de prueba |
 | --- | --- |
-| `alumno` | Alumno inscrito; matrícula `M20260001`. |
+| `alumno` | Alumno inscrito; matrícula `I20260001`. |
 | `alumno.baja` | Alumno con baja temporal y sin inscripción. |
 | `docente` | Docente; empleado `D0003`. |
 | `administrativo` | Administrativo con permiso común. |

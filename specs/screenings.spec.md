@@ -141,11 +141,10 @@ En total son 9 columnas de identificación, 8 de GAD-7, 9 de PHQ-9A, 9 de CRIES-
 
 ## Carreras
 
-Catálogo `programs` tras la migración 004 (las 6 del campus, más la que ya existía y usan los alumnos demo):
+Catálogo `programs`: las 6 carreras del campus. El campus **no** tiene Ingeniería en Sistemas Computacionales (ISC): la migración 006 pasó a sus 3 alumnos del seed a Ingeniería Informática y borró la fila (ver `specs/student-number.spec.md`).
 
 | Clave | Nombre |
 | --- | --- |
-| `ISC` | Ingeniería en Sistemas Computacionales (ya existía) |
 | `IGE` | Ingeniería en Gestión Empresarial |
 | `IINF` | Ingeniería Informática |
 | `IER` | Ingeniería en Energías Renovables |
@@ -298,6 +297,15 @@ Lista de alumnos con al menos una respuesta importada. Una fila por alumno con s
 | `page`, `limit` | `page ≥ 1`, `limit` 10–50 (por defecto 20) | Paginación del servidor, con la convención `page`/`limit` de la plantilla. |
 
 `200` con `{ items, page, limit, total }`. Cada elemento trae: `studentId`, `studentNumber`, `name`, `programName`, `semester` (de la respuesta más reciente), `lastSubmittedAt`, `submissionsCount`, `latestCritical`, `historyCritical` y `instruments` (por instrumento de la respuesta más reciente: `code`, `riskLevel`, `totalScore`, `criticalFlag`, `assessmentId`).
+
+### Regla de matrícula en la importación
+
+Vista previa y confirmación usan `StudentNumbers` (`backend/Core/Rules/StudentNumbers.cs`, spec `student-number.spec.md`):
+
+- La matrícula se normaliza (sin espacios alrededor, en mayúsculas) antes de validar, buscar y detectar duplicados.
+- Si no es una letra seguida de 8 o 9 dígitos, la fila es Error con el mensaje «Matrícula inválida: «…». Debe ser una letra (la de la carrera) seguida de 8 o 9 dígitos, por ejemplo I21500123.».
+- Su alerta crítica sigue en "Revisar de inmediato".
+- Ningún alumno se crea con una matrícula inválida.
 
 ### `GET /api/screenings/summary` (Fase 5)
 

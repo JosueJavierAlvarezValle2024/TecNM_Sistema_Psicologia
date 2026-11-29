@@ -20,7 +20,7 @@ Guardar `personId` en el servicio consumidor. Si necesita la ficha escolar, ese 
 | `POST /api/auth/login` | Cuenta y perfil propio; establece cookies. |
 | `GET /api/auth/me` | Perfil propio completo actualizado desde la base. |
 | `GET /api/people/{personId}` | Identidad institucional de otra persona; sin datos privados. |
-| `GET /api/people?studentNumber=M20260001` | Busca matrícula exacta. |
+| `GET /api/people?studentNumber=I20260001` | Busca matrícula exacta. |
 | `GET /api/people?employeeNumber=D0003` | Busca empleado exacto. |
 | `GET /api/people?username=alumno` | Busca cuenta exacta. |
 

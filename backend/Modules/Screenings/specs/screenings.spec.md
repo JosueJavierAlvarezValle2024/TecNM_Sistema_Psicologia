@@ -78,5 +78,5 @@ Lo mismo se agrega a `database.sql`. Se aplica tras un `pg_dump` fuera del repo;
 - `scripts/smoke/screenings-cases.mjs`:
   - Genera CSV **ficticios** en una carpeta temporal, nunca en el repo, y reproduce los casos I1–I30 y K1–K5 contra la API real (K3–K5: formulario simulado; I28a–I28c: formatos anteriores de títulos; I29a–I29d: formato sin prefijos, por texto y por posición; I30a–I30d: errores que bloquean en PHQ-9A y ASQ-A).
   - Incluye un CSV "difícil": comas, comillas y saltos de línea dentro de campos, BOM y CRLF.
-  - Borra solo sus propios datos: alumnos ficticios con matrícula `ZZTEST…`, sus respuestas, aplicaciones e importaciones.
+  - Borra solo sus propios datos: alumnos ficticios con matrícula válida de prueba `{letra}99{corrida}{nn}` (ver `specs/student-number.spec.md`), sus respuestas, aplicaciones e importaciones.
 - `scripts/smoke/assessments-cases.mjs` (Fase 3) sigue con 61 OK.

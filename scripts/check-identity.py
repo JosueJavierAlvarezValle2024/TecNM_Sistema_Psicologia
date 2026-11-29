@@ -66,7 +66,7 @@ def login(opener, username, expected=200, password=PASSWORD):
 jar, api = client()
 request(api, '/api/auth/me', 401)
 request(api, '/api/people/' + PERSON, 401)
-request(api, '/api/people?studentNumber=M20260001', 401)
+request(api, '/api/people?studentNumber=I20260001', 401)
 request(api, '/api/auth/login', 400, {})
 request(api, '/api/auth/login', 400, {'username': 'x' * 65, 'password': PASSWORD})
 login(api, 'alumno', 401, 'incorrecta')
@@ -100,15 +100,15 @@ for username in ['alumno', 'alumno.baja', 'docente', 'administrativo', 'admin', 
     assert 'curp' not in claims and 'person' not in claims
 
 # Exact institutional lookup for consumers, without private profile fields.
-for path in ['/api/people/' + PERSON, '/api/people?studentNumber=m20260001', '/api/people?username=ALUMNO']:
+for path in ['/api/people/' + PERSON, '/api/people?studentNumber=i20260001', '/api/people?username=ALUMNO']:
     person = request(api, path)
-    assert person['personId'] == PERSON and person['student']['studentNumber'] == 'M20260001'
+    assert person['personId'] == PERSON and person['student']['studentNumber'] == 'I20260001'
     assert set(person) == {'personId', 'name', 'institutionalEmail', 'student', 'employee'}
     for forbidden in ['curp', 'rfc', 'birthDate', 'street', 'personalEmail', 'phone', 'password']:
         assert forbidden not in json.dumps(person)
 employee = request(api, '/api/people?employeeNumber=d0003')['employee']
 assert employee['isTeacher'] and 'professionalLicense' not in employee
-for path in ['/api/people', '/api/people?username=', '/api/people?username=alumno&studentNumber=M20260001',
+for path in ['/api/people', '/api/people?username=', '/api/people?username=alumno&studentNumber=I20260001',
              '/api/people?username=alumno&username=docente', '/api/people?email=alumno']:
     request(api, path, 400)
 request(api, '/api/people?username=missing', 404)
@@ -131,7 +131,7 @@ checks = [
     ("UPDATE people SET institutional_email='docente@tecnm.example' WHERE id=" + quote(PERSON), 'unique_violation'),
     ("UPDATE users SET username='docente' WHERE id=" + quote(ACCOUNT), 'unique_violation'),
     ("UPDATE users SET role='Teacher' WHERE id=" + quote(ACCOUNT), 'check_violation'),
-    ("UPDATE students SET student_number='M20220002' WHERE person_id=" + quote(PERSON), 'unique_violation'),
+    ("UPDATE students SET student_number='I20220002' WHERE person_id=" + quote(PERSON), 'unique_violation'),
     ("UPDATE employees SET employee_number='A0004' WHERE employee_number='D0003'", 'unique_violation'),
     ("UPDATE people SET curp=(SELECT curp FROM people WHERE institutional_email='docente@tecnm.example') WHERE id=" + quote(PERSON), 'unique_violation'),
     ("UPDATE students SET program_id='00000000-0000-0000-0000-000000000000' WHERE person_id=" + quote(PERSON), 'foreign_key_violation'),

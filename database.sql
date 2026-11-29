@@ -377,7 +377,7 @@ SELECT ranked.student_id,
 FROM ranked
 WHERE ranked.position = 1;
 
--- Campus programs (official TecNM names). ISC already exists in development data.
+-- Campus programs (official TecNM names). The campus has no Sistemas Computacionales (ISC).
 INSERT INTO programs (code, name) VALUES
     ('IGE', 'Ingeniería en Gestión Empresarial'),
     ('IINF', 'Ingeniería Informática'),

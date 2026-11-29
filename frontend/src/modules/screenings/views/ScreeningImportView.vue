@@ -132,6 +132,8 @@ async function template(): Promise<void> {
       <UiCard v-if="step === 'select' && !noProfile" title="Archivo de respuestas">
         <UiLayout kind="stack">
           <ImportDropzone ref="dropzone" v-model="file" :disabled="isReviewing" />
+          <!-- Solo aviso: la regla de matrícula la aplica el servidor (specs/student-number.spec.md). -->
+          <p class="import-hint">La matrícula debe ser una letra seguida de 8 o 9 dígitos, por ejemplo I21500123. Las filas que no cumplan se rechazan en la vista previa.</p>
           <UiLayout kind="row">
             <UiButton :loading="isReviewing" :disabled="!file || isReviewing" @click="review">
               {{ isReviewing ? 'Revisando…' : 'Revisar archivo' }}
@@ -177,3 +179,7 @@ async function template(): Promise<void> {
     </UiLayout>
   </UiBasePage>
 </template>
+
+<style scoped>
+.import-hint { margin: 0; color: var(--color-text-secondary); font-size: 0.875rem; overflow-wrap: anywhere; }
+</style>

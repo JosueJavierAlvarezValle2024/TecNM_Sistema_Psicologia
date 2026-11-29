@@ -28,7 +28,10 @@ Horarios, grupos, materias, calificaciones, kárdex, créditos, asistencia, pago
 
 `GET /api/people?studentNumber=...`, `?employeeNumber=...` o `?username=...`: exactamente un filtro no vacío; búsqueda exacta normalizada. Misma respuesta. Sin listados generales.
 
-200 ficha; 400 filtro inválido; 401 sin sesión/cuenta deshabilitada; 404 sin persona. Personas sin cuenta también son consultables por UUID o identificador institucional.
+200 ficha; 400 filtro inválido; 401 sin sesión/cuenta deshabilitada; 404 sin persona.
+
+Matrícula (27/nov/2026, `specs/student-number.spec.md`): `studentNumber` se normaliza (sin espacios alrededor, en mayúsculas) con la regla única `StudentNumbers`. Si no es una letra seguida de 8 o 9 dígitos, la matrícula es inexistente y responde **404** sin consultar la base. El contrato no cambia.
+ Personas sin cuenta también son consultables por UUID o identificador institucional.
 
 Esta versión usa cookies de sesión existentes. No es todavía un protocolo SSO ni autenticación máquina a máquina entre dominios.
 

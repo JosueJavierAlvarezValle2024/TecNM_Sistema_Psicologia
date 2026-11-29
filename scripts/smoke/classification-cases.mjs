@@ -5,11 +5,11 @@
 // Uso (con los contenedores arriba):   node scripts/smoke/classification-cases.mjs
 // Variables opcionales: API_URL, DB_CONTAINER, DEMO_PASSWORD (igual que los otros scripts).
 //
-// Datos: alumnos FICTICIOS (matrícula ZZG<corrida>…), creados importando CSV generados en una carpeta temporal
+// Datos: alumnos FICTICIOS (matrícula I98<corrida de 4 dígitos><nn>, válida según specs/student-number.spec.md), creados importando CSV generados en una carpeta temporal
 // (nunca en el repo) y con aplicaciones manuales hechas por psicologo y psicologo2.
 // Limpieza: al final borra SOLO lo que creó esta corrida y muestra los conteos antes y después.
 import { execFileSync } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -21,6 +21,8 @@ if (!['localhost', '127.0.0.1'].includes(new URL(API).hostname)) { console.error
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
 
 const RUN = randomUUID().replaceAll('-', '').slice(0, 6).toUpperCase()
+// Matrículas ficticias válidas: I98{NRUN}{nn} (año 98: prueba de grupos; las de tamizajes usan 99).
+const NRUN = String(randomInt(0, 10000)).padStart(4, '0')
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'grupos-prueba-'))
 const PSI2_ID = psqlSafe(`SELECT p.person_id FROM psychologists p JOIN users u ON u.person_id = p.person_id WHERE u.username = 'psicologo2'`)
 const results = []
@@ -72,7 +74,7 @@ function stamp() {
   const pad = (v) => String(v).padStart(2, '0')
   return `${pad(date.getUTCDate())}/${pad(date.getUTCMonth() + 1)}/${date.getUTCFullYear()} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:00`
 }
-const number = (n) => `ZZG${RUN}${String(n).padStart(2, '0')}`
+const number = (n) => `I98${NRUN}${String(n).padStart(2, '0')}`
 
 // Fila con respuestas como VALORES (se convierten a la etiqueta, como exporta Google).
 // Por defecto: GAD-7, PHQ-9A y ASQ-A en 0, ASSIST-A sin uso y sin CRIES-8. null = instrumento sin responder.
@@ -267,7 +269,7 @@ async function main() {
   record('F3', 'Una importación nueva cambia el grupo en la siguiente consulta, sin otra acción (G27)', 'antes D (GAD-7 Grave), después A',
     `antes ${g27before?.group}, después ${all.G27?.group}`, g27before?.group === 'D' && all.G27?.group === 'A')
 
-  const list = (qs, cookie = psi) => call("GET", `/screenings/students?q=ZZG${RUN}&${qs}${qs.includes("limit=") ? "" : "&limit=50"}`, cookie)
+  const list = (qs, cookie = psi) => call("GET", `/screenings/students?q=I98${NRUN}&${qs}${qs.includes("limit=") ? "" : "&limit=50"}`, cookie)
   const ours = (await list('')).data
   const expectedGroup = Object.fromEntries(Object.keys(C).map((id) => [number(C[id].n), all[id]?.group ?? null]))
   const mismatch = ours.items.filter((item) => (item.group.code ?? null) !== expectedGroup[item.studentNumber])
@@ -320,7 +322,7 @@ try {
 } finally {
   if (psi2Deactivated && PSI2_ID) psql(`UPDATE psychologists SET is_active = true WHERE person_id = '${PSI2_ID}'`)
   // Limpieza: SOLO lo creado por esta corrida.
-  const fakeIds = psql(`SELECT string_agg(quote_literal(person_id::text), ',') FROM students WHERE student_number LIKE 'ZZG${RUN}%'`)
+  const fakeIds = psql(`SELECT string_agg(quote_literal(person_id::text), ',') FROM students WHERE student_number ~ '^I98${NRUN}[0-9]{2}$'`)
   if (fakeIds) psql(`DELETE FROM student_assessments WHERE student_id::text IN (${fakeIds})`)
   const ids = [...importIds].map((id) => `'${id}'`).join(',')
   if (ids) {

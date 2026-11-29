@@ -4,7 +4,7 @@
 // Uso (con los contenedores arriba y el CSV demo importado):   node scripts/smoke/patient-records-cases.mjs
 // Variables opcionales: API_URL, DB_CONTAINER, DEMO_PASSWORD (igual que los otros scripts).
 //
-// Datos: solo LEE los datos demo (alumnos ficticios D26… y M20260001 Ana Sofía López).
+// Datos: solo LEE los datos demo (alumnos ficticios …999… y I20260001 Ana Sofía López).
 // Lo único que cambia es la ficha de psicologo2 (se desactiva para probar el 404 y se restaura;
 // se confirma con una consulta, también si el script falla a medias).
 import { execFileSync } from 'node:child_process'
@@ -43,8 +43,8 @@ const isSortedDesc = (timeline) => timeline.every((item, i) => i === 0 || new Da
 
 try {
   const PSI = idOf('psicologo'), PSI2 = idOf('psicologo2')
-  const REGINA = studentId('D2600005'), ANA = studentId('M20260001')
-  if (!REGINA || !ANA) throw new Error('Faltan los alumnos demo D2600005 o M20260001: importa docs/templates/tamizaje-demo.csv.')
+  const REGINA = studentId('E25999005'), ANA = studentId('I20260001')
+  if (!REGINA || !ANA) throw new Error('Faltan los alumnos demo E25999005 o I20260001: importa docs/templates/tamizaje-demo.csv.')
   const psi = await login('psicologo'), psi2 = await login('psicologo2')
 
   // R1–R3: contadores del panel.
@@ -66,7 +66,7 @@ try {
   const rec = await get(`/patients/${REGINA}/record`, psi)
   const detail = await get(`/screenings/students/${REGINA}`, psi)
   const r = rec.data
-  record('R4', 'Expediente de D2600005 con psicologo', 'HTTP 200; mismo grupo y "por qué" que el detalle de Tamizajes; alerta crítica marcada',
+  record('R4', 'Expediente de E25999005 con psicologo', 'HTTP 200; mismo grupo y "por qué" que el detalle de Tamizajes; alerta crítica marcada',
     `HTTP ${rec.status} · grupo ${r?.classification?.group} · hasCriticalAlert ${r?.hasCriticalAlert} · por qué igual: ${JSON.stringify(r?.classification) === JSON.stringify(detail.data?.classification)}`,
     rec.status === 200 && JSON.stringify(r.classification) === JSON.stringify(detail.data.classification) && r.hasCriticalAlert === true
       && r.classification.reasons.some((x) => x.kind === 'CriticalAlert'))
@@ -97,7 +97,7 @@ try {
   const anaAppts2 = Number(psql(`SELECT count(*) FROM appointments WHERE student_id = '${ANA}' AND psychologist_id = '${PSI2}'`))
   const anaShared = Number(psql(`SELECT count(*) FROM screening_submissions WHERE student_id = '${ANA}'`))
   const kAna = kinds(anaPsi.data?.timeline ?? [])
-  record('R8', 'Aplicaciones en consulta: solo las ve su dueño (Ana, M20260001)',
+  record('R8', 'Aplicaciones en consulta: solo las ve su dueño (Ana, I20260001)',
     `psicologo: 200 con ${anaManual} aplicaciones · psicologo2: ${anaShared + anaAppts2 === 0 ? '404' : '200 sin aplicaciones de psicologo'}`,
     `psicologo: ${anaPsi.status} con ${kAna.ManualAssessment ?? 0} aplicaciones · psicologo2: ${anaPsi2.status} ${anaPsi2.data?.message ?? ''}`,
     anaPsi.status === 200 && (kAna.ManualAssessment ?? 0) === anaManual

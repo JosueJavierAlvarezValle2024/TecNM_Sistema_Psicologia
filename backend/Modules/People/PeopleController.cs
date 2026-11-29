@@ -1,3 +1,4 @@
+using TecNM.Api.Core.Rules;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -27,7 +28,12 @@ public sealed class PeopleController(PeopleService peopleService) : ControllerBa
                 || item.Key is not ("studentNumber" or "employeeNumber" or "username")))
             return BadRequest(new { message = "Indica únicamente una matrícula, número de empleado o usuario válido." });
 
-        var person = await peopleService.FindAsync(null, studentNumber?.Trim().ToUpperInvariant(),
+        // Regla de matrícula (specs/student-number.spec.md): una matrícula fuera del formato es inexistente → 404,
+        // sin consultar la base. El contrato no cambia (400 solo por parámetros mal formados, como antes).
+        string? normalizedNumber = null;
+        if (studentNumber is not null && !StudentNumbers.TryNormalize(studentNumber, out normalizedNumber)) return NotFound();
+
+        var person = await peopleService.FindAsync(null, normalizedNumber,
             employeeNumber?.Trim().ToUpperInvariant(), username?.Trim().ToLowerInvariant(), cancellationToken);
         return person is null ? NotFound() : Ok(person);
     }

@@ -6,9 +6,9 @@
 //
 // Datos: todos los CSV se generan con datos FICTICIOS en una carpeta temporal del sistema (nunca en el repo).
 // Limpieza: al final borra SOLO lo que creó esta corrida (sus importaciones, respuestas, aplicaciones y los
-// alumnos ficticios con matrícula ZZT<corrida>…), y muestra los conteos antes y después.
+// alumnos ficticios con matrícula {letra}99<corrida de 4 dígitos><nn>…, specs/student-number.spec.md), y muestra los conteos antes y después.
 import { execFileSync } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -22,8 +22,12 @@ if (!['localhost', '127.0.0.1'].includes(new URL(API).hostname)) { console.error
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
 
 const RUN = randomUUID().replaceAll('-', '').slice(0, 6).toUpperCase()
+// Matrículas ficticias válidas (regla: letra + 8 o 9 dígitos): {letra}99{NRUN}{nn}. El año 99 marca la prueba.
+const NRUN = String(randomInt(0, 10000)).padStart(4, '0')
+const OURS_SQL = `student_number ~ '^[A-Z]99${NRUN}[0-9]{2,3}$'`
+const isOurs = (number) => new RegExp(`^[A-Z]99${NRUN}[0-9]{2,3}$`).test(number)
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'tamizaje-prueba-'))
-const ANA = { number: 'M20260001', first: 'Ana Sofía', last: 'López', second: 'García' }
+const ANA = { number: 'I20260001', first: 'Ana Sofía', last: 'López', second: 'García' }
 const results = []
 const importIds = new Set()
 let manualAssessmentId = null
@@ -106,7 +110,7 @@ function stamp(offsetMinutes = tsCounter++) {
   const pad = (v) => String(v).padStart(2, '0')
   return `${pad(date.getUTCDate())}/${pad(date.getUTCMonth() + 1)}/${date.getUTCFullYear()} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`
 }
-const fakeNumber = (n) => `ZZT${RUN}${String(n).padStart(2, '0')}`
+const fakeNumber = (n, letter = 'I') => `${letter}99${NRUN}${String(n).padStart(2, '0')}`
 const fakeEmail = (n) => `zzt${RUN.toLowerCase()}${n}@prueba-tamizaje.example`
 
 // row: identificación + respuestas como VALORES; aquí se convierten a la ETIQUETA (como exporta Google).
@@ -244,8 +248,8 @@ async function main() {
   add('I3', { ts: stamp(), email: fakeEmail(2), number: fakeNumber(2), first: 'Prueba', last: 'Dos', asq: [0, 0, 0, 0, 1], program: 'IINF' })
   add('I8a', { ts: stamp(), number: fakeNumber(3), first: 'Prueba', last: 'Tres' })                                         // nuevo sin correo
   add('I8b', { ts: stamp(), email: fakeEmail(4), number: fakeNumber(4), first: 'Prueba', last: 'Cuatro', program: 'Ingeniería Aeroespacial' })
-  add('I9', { ts: stamp(), number: 'M20240006', first: 'Pedro', last: 'Ramírez' })                                         // matrícula de Alex
-  add('I10', { ts: stamp(), number: 'M20220002', first: 'Diego', last: 'Martínez', second: 'Ruiz' })                       // baja temporal
+  add('I9', { ts: stamp(), number: 'I20240006', first: 'Pedro', last: 'Ramírez' })                                         // matrícula de Alex
+  add('I10', { ts: stamp(), number: 'I20220002', first: 'Diego', last: 'Martínez', second: 'Ruiz' })                       // baja temporal
   add('I11', { ts: stamp(), email: fakeEmail(5), number: fakeNumber(5), first: 'Prueba', last: 'Cinco', gad: [0, 0, 'A veces mucho', 0, 0, 0, 0] })
   add('I12', { ts: stamp(), email: fakeEmail(6), number: fakeNumber(6), first: 'Prueba', last: 'Seis', phq: [0, null, 0, 0, 0, 0, 0, 0, 3] })
   add('I14', { ts: stamp(), email: fakeEmail(7), number: fakeNumber(7), first: 'Prueba', last: 'Siete', cries: [1, 1, 1, 1, 1, 1, 1, 1] })
@@ -254,7 +258,7 @@ async function main() {
   add('I15', { ts: ts15, email: fakeEmail(9), number: fakeNumber(9), first: 'Prueba', last: 'Nueve', program: 'ingenieria   INFORMATICA', assist: { Alcohol: [1, 2, 3, 0, 5, 0, 0] } })
   add('I20', { ts: ts15, email: fakeEmail(9), number: fakeNumber(9), first: 'Prueba', last: 'Nueve', assist: { Alcohol: [1, 2, 3, 0, 5, 0, 0] } })
   add('I25a', { ts: stamp(), email: fakeEmail(10), number: fakeNumber(10), first: 'Prueba', last: 'Diez', program: 'Licenciatura en Nada', phq: [0, 0, 0, 0, 0, 0, 0, 0, 2] })
-  add('I25b', { ts: stamp(), number: 'M20220002', first: 'Diego', last: 'Martínez', asq: [0, 0, 0, 0, 1] })
+  add('I25b', { ts: stamp(), number: 'I20220002', first: 'Diego', last: 'Martínez', asq: [0, 0, 0, 0, 1] })
   add('I27', { ts: tsAna2, number: ANA.number, first: 'ana sofia', last: '  LOPEZ ', second: 'garcia' })
   add('I6', { ts: tsAna3, number: ANA.number, first: ANA.first, last: ANA.last, gad: [2, 2, 2, 1, 1, 1, 1] })
   add('C3', { ts: stamp(), email: fakeEmail(11), number: fakeNumber(11), first: 'Prueba', last: 'Once', cries: [5, 3, 5, 3, 1, 0, 0, 0], criesE: 'Caso de prueba' })
@@ -308,10 +312,10 @@ async function main() {
   if (confirmA.data?.importId) importIds.add(confirmA.data.importId)
   const importedA = confirmA.data?.importId
   const subs = importedA ? count('screening_submissions', `import_id = '${importedA}'`) : 0
-  const created = count('students', `student_number LIKE 'ZZT${RUN}%'`)
+  const created = count('students', OURS_SQL)
   const sourceOk = importedA ? psql(`SELECT count(*) FILTER (WHERE a.source = 'Import' AND a.psychologist_id = '20000000-0000-4000-8000-000000000007' AND a.applied_at = s.submitted_at) || '/' || count(*) FROM student_assessments a JOIN screening_submissions s ON s.id = a.submission_id WHERE s.import_id = '${importedA}'`) : '0/0'
   record('I7', 'HTTP 201; 12 respuestas; 9 alumnos nuevos sin cuenta de usuario; aplicaciones source=Import, psicólogo que importó y applied_at = marca temporal',
-    `${msg(confirmA)} · respuestas ${subs} · alumnos ZZT creados ${created} · cuentas nuevas ${count('users') - usersBefore} · aplicaciones correctas ${sourceOk}`,
+    `${msg(confirmA)} · respuestas ${subs} · alumnos ficticios creados ${created} · cuentas nuevas ${count('users') - usersBefore} · aplicaciones correctas ${sourceOk}`,
     confirmA.status === 201 && subs === 12 && created === 9 && count('users') === usersBefore && sourceOk.split('/')[0] === sourceOk.split('/')[1])
   record('R0', 'resumen con "Revisar de inmediato" primero y enlace a la aplicación en las válidas',
     `${confirmA.data?.criticalAlerts?.length} alertas · con assessmentId: ${confirmA.data?.criticalAlerts?.filter((a) => a.assessmentId).map((a) => 'fila ' + a.row).join(', ')}`,
@@ -538,20 +542,20 @@ async function main() {
   // ----- Lista, filtros, orden, paginación y detalle -----
   const list = (qs) => call('GET', `/screenings/students?${qs}`, psi)
   const all = await list('limit=50')
-  const ours = all.data.items.filter((i) => i.studentNumber.startsWith(`ZZT${RUN}`) || i.studentNumber === ANA.number)
+  const ours = all.data.items.filter((i) => isOurs(i.studentNumber) || i.studentNumber === ANA.number)
   record('I22a', 'lista: un alumno por fila (11 tamizados: Ana + 10 ficticios), lo más reciente primero; Ana con 4 respuestas',
     `HTTP ${all.status} · total ${all.data.total} · ordenada ${isSortedDesc(all.data.items.map((i) => i.lastSubmittedAt))} · Ana: ${all.data.items.find((i) => i.studentNumber === ANA.number)?.submissionsCount} respuestas`,
     all.status === 200 && isSortedDesc(all.data.items.map((i) => i.lastSubmittedAt)) && all.data.items.find((i) => i.studentNumber === ANA.number)?.submissionsCount === 4 && ours.length === 11)
   const critical = await list('critical=true&limit=50')
-  const critNumbers = critical.data.items.map((i) => i.studentNumber).filter((n) => n.startsWith(`ZZT${RUN}`)).sort()
+  const critNumbers = critical.data.items.map((i) => i.studentNumber).filter(isOurs).sort()
   record('I22b', `critical=true: ${fakeNumber(1)} (alerta en el historial) y ${fakeNumber(2)} (en la última)`,
     `${critNumbers.join(', ')} · ${fakeNumber(1)}: última ${critical.data.items.find((i) => i.studentNumber === fakeNumber(1))?.latestCritical}, historial ${critical.data.items.find((i) => i.studentNumber === fakeNumber(1))?.historyCritical}`,
     JSON.stringify(critNumbers) === JSON.stringify([fakeNumber(1), fakeNumber(2)]) && critical.data.items.find((i) => i.studentNumber === fakeNumber(1)).latestCritical === false
       && critical.data.items.find((i) => i.studentNumber === fakeNumber(1)).historyCritical === true)
   const byLevel = await list(`instrument=GAD7&level=${encodeURIComponent('Moderada')}&limit=50`)
   record('I22c', 'instrument=GAD7&level=Moderada: ninguno de los nuestros (la última de Ana ya no tiene GAD7 Moderada)',
-    `HTTP ${byLevel.status} · nuestros: ${byLevel.data.items.filter((i) => i.studentNumber.startsWith('ZZT') || i.studentNumber === ANA.number).length}`,
-    byLevel.status === 200 && byLevel.data.items.filter((i) => i.studentNumber.startsWith(`ZZT${RUN}`) || i.studentNumber === ANA.number).length === 0)
+    `HTTP ${byLevel.status} · nuestros: ${byLevel.data.items.filter((i) => isOurs(i.studentNumber) || i.studentNumber === ANA.number).length}`,
+    byLevel.status === 200 && byLevel.data.items.filter((i) => isOurs(i.studentNumber) || i.studentNumber === ANA.number).length === 0)
   const byPhq = await list(`instrument=PHQ9A&level=${encodeURIComponent('Depresión leve')}&limit=50`)
   record('I22d', 'instrument=PHQ9A&level=Depresión leve: Ana (su última respuesta, del archivo B)',
     byPhq.data.items.map((i) => i.studentNumber).join(', '), byPhq.data.items.some((i) => i.studentNumber === ANA.number))
@@ -570,7 +574,7 @@ async function main() {
   record('I22h', 'sort=critical: primero los que tienen alerta en la última respuesta', flags.slice(0, 6).join(','), flags.indexOf(false) === -1 || flags.slice(flags.indexOf(false)).every((f) => f === false))
   const day = stamp(0).slice(0, 10).split('/').reverse().join('-')
   const byDate = await list(`from=2025-01-01&to=2025-12-31&limit=50`)
-  record('I22i', 'from/to dentro de 2025: incluye a nuestros alumnos ficticios', `${byDate.data.items.filter((i) => i.studentNumber.startsWith(`ZZT${RUN}`)).length} nuestros`, byDate.data.items.filter((i) => i.studentNumber.startsWith(`ZZT${RUN}`)).length >= 10)
+  record('I22i', 'from/to dentro de 2025: incluye a nuestros alumnos ficticios', `${byDate.data.items.filter((i) => isOurs(i.studentNumber)).length} nuestros`, byDate.data.items.filter((i) => isOurs(i.studentNumber)).length >= 10)
   const badFilter = await list('level=Grave')
   record('I22j', 'level sin instrument: HTTP 400', msg(badFilter), badFilter.status === 400)
   void day
@@ -595,6 +599,85 @@ async function main() {
   record('H1', 'historial de importaciones: las nuestras aparecen con quién importó y contadores',
     `HTTP ${history.status} · ${history.data.items.filter((i) => importIds.has(i.id)).map((i) => `${i.newRows} nuevas/${i.criticalCount} alertas por ${i.importedBy}`).join(' · ')}`,
     history.status === 200 && history.data.items.filter((i) => importIds.has(i.id)).length === importIds.size)
+
+  // ----- Regla de matrícula (specs/student-number.spec.md): letra + 8 o 9 dígitos -----
+  // Números de esta corrida en otra serie (50+) para no chocar con los anteriores.
+  const mNum = (n, digits = 2) => `I99${NRUN}${String(n).padStart(digits, '0')}`
+  const MV = { M1: mNum(51), M2: mNum(52, 3), M3: mNum(53), M4: mNum(54) }        // válidas (M2 con 9 dígitos)
+  const mRows = []
+  const MR = {}
+  const addM = (key, number, spec = {}) => { mRows.push(buildRow({ ts: stamp(), email: fakeEmail(`m${key}`), number, first: 'Matrícula', last: key, ...spec })); MR[key] = mRows.length + 1 }
+  addM('M1', MV.M1)
+  addM('M2', MV.M2)
+  addM('M3', MV.M3.toLowerCase())
+  addM('M4', `  ${MV.M4} `)
+  addM('M5', MV.M1.slice(1))                                  // sin letra (8 dígitos)
+  addM('M6', `${MV.M1.slice(1)}0`)                            // solo números (9 dígitos)
+  addM('M7', MV.M1.slice(0, 8))                               // letra + 7 dígitos
+  addM('M8', `${MV.M1}00`)                                    // letra + 10 dígitos
+  addM('M9', `${MV.M1.slice(1)}I`)                            // letra al final
+  addM('M10a', `${MV.M1.slice(0, 5)}-${MV.M1.slice(5)}`)      // guion
+  addM('M10b', `Í${MV.M1.slice(1)}`)                          // letra con acento
+  addM('M10c', `I ${MV.M1.slice(1)}`)                         // espacio en medio
+  addM('M10d', `IA${MV.M1.slice(2)}`)                         // dos letras
+  addM('M11', MV.M1.slice(1), { phq: [0, 0, 0, 0, 0, 0, 0, 0, 3] })   // inválida + alerta crítica
+  const mPreview = await call('POST', '/screening-imports/preview', psi, { file: toCsv(mRows) })
+  const mp = mPreview.data
+  const mRow = (key) => mp?.rows?.find((r) => r.row === MR[key])
+  const formatError = (key) => mRow(key)?.status === 'Error' && mRow(key).errors.some((e) => e.startsWith('Matrícula inválida') && e.includes('una letra (la de la carrera) seguida de 8 o 9 dígitos, por ejemplo I21500123'))
+  const showM = (key) => `${mRow(key)?.status} ${mRow(key)?.studentNumber ?? ''}${mRow(key)?.errors?.length ? ' «' + mRow(key).errors[0] + '»' : ''}`
+  record('M1', `matrícula válida con 8 dígitos (${MV.M1}): New, alumno nuevo`, showM('M1'), mRow('M1')?.status === 'New' && mRow('M1').studentIsNew)
+  record('M2', `matrícula válida con 9 dígitos (${MV.M2}): New, alumno nuevo`, showM('M2'), mRow('M2')?.status === 'New' && mRow('M2').studentIsNew)
+  record('M3', `minúscula (${MV.M3.toLowerCase()}): válida y se normaliza a ${MV.M3}`, showM('M3'), mRow('M3')?.status === 'New' && mRow('M3').studentNumber === MV.M3)
+  record('M4', `espacios alrededor («  ${MV.M4} »): válida y sin espacios`, showM('M4'), mRow('M4')?.status === 'New' && mRow('M4').studentNumber === MV.M4)
+  for (const [key, label] of [['M5', 'sin letra'], ['M6', 'solo números (9)'], ['M7', '7 dígitos'], ['M8', '10 dígitos tras la letra'], ['M9', 'letra al final'],
+    ['M10a', 'guion'], ['M10b', 'letra con acento'], ['M10c', 'espacio en medio'], ['M10d', 'dos letras']])
+    record(key, `${label}: Error con el mensaje que explica el formato`, showM(key), formatError(key))
+  const m11 = mp?.criticalAlerts?.find((a) => a.row === MR.M11)
+  record('M11', 'matrícula inválida + PHQ-9A ítem 9: fila en Error Y aparece en "Revisar de inmediato" con el motivo',
+    `${showM('M11')} · alerta: ${m11 ? `${m11.instrumentCode} rechazada=${m11.inErrorRow} «${m11.rejectionReason}»` : 'NO APARECE'}`,
+    formatError('M11') && m11?.instrumentCode === 'PHQ9A' && m11.inErrorRow === true && m11.rejectionReason.includes('Matrícula inválida'))
+  // M12: deduplicar DESPUÉS de normalizar.
+  const twinTs = stamp()
+  const dupCsv = toCsv([
+    buildRow({ ts: twinTs, email: fakeEmail('m12'), number: mNum(55).toLowerCase(), first: 'Matrícula', last: 'Doce' }),
+    buildRow({ ts: twinTs, email: fakeEmail('m12'), number: ` ${mNum(55)} `, first: 'Matrícula', last: 'Doce' })])
+  const dup = await call('POST', '/screening-imports/preview', psi, { file: dupCsv })
+  record('M12', `«${mNum(55).toLowerCase()}» y « ${mNum(55)} » con la misma marca temporal: la segunda es "Fila duplicada en el archivo"`,
+    dup.data?.rows?.map((r) => `${r.status}${r.errors.length ? ' «' + r.errors[0] + '»' : ''}`).join(' · '),
+    dup.data?.rows?.[0]?.status === 'New' && dup.data.rows[1]?.status === 'Error' && dup.data.rows[1].errors.some((e) => e.includes('Fila duplicada en el archivo')))
+  // M13: confirmar; solo se crean las 4 válidas y ninguna inválida llega a students.
+  const studentsBeforeM = count('students')
+  const mConfirm = await call('POST', '/screening-imports', psi, { file: toCsv(mRows) })
+  if (mConfirm.data?.importId) importIds.add(mConfirm.data.importId)
+  const createdM = Object.values(MV).map((n) => psql(`SELECT count(*) FROM students WHERE student_number = '${n}'`)).join('')
+  const badStored = Number(psql(`SELECT count(*) FROM students WHERE student_number !~ '^[A-Z][0-9]{8,9}$'`))
+  record('M13', 'confirmar: HTTP 201, 4 alumnos nuevos (M1–M4, guardados normalizados), 10 filas con error y 0 matrículas inválidas en la base',
+    `${msg(mConfirm)} · nuevas ${mConfirm.data?.newRows} · con error ${mConfirm.data?.errorRows} · alumnos +${count('students') - studentsBeforeM} · M1–M4 guardados: ${createdM} · inválidas en la base: ${badStored}`,
+    mConfirm.status === 201 && mConfirm.data.newRows === 4 && mConfirm.data.errorRows === 10 && count('students') - studentsBeforeM === 4 && createdM === '1111' && badStored === 0)
+  // M14: GET /api/people con matrícula (regla aplicada, contrato sin cambios: 200 o 404).
+  const admin = await login('admin')
+  const people = async (value) => (await call('GET', `/people?studentNumber=${encodeURIComponent(value)}`, admin))
+  const seedChecks = []
+  for (const [number, name] of [['I20260001', 'Ana Sofía'], ['I20240006', 'Alex'], ['I20220002', 'Diego']]) {
+    const r = await people(number)
+    seedChecks.push({ number, ok: r.status === 200 && r.data?.student?.studentNumber === number && r.data?.name?.startsWith(name) && r.data?.student?.program?.name === 'Ingeniería Informática', text: `${number} ${r.status} ${r.data?.name ?? ''} · ${r.data?.student?.program?.name ?? ''}` })
+  }
+  record('M14a', 'alumnos del seed en GET /api/people: HTTP 200, matrícula I… y carrera Ingeniería Informática', seedChecks.map((c) => c.text).join(' · '), seedChecks.every((c) => c.ok))
+  const normalized = await people(' i20260001 ')
+  record('M14b', 'GET /api/people con « i20260001 » (minúscula y espacios): se normaliza y responde 200', `HTTP ${normalized.status} ${normalized.data?.student?.studentNumber ?? ''}`, normalized.status === 200 && normalized.data?.student?.studentNumber === 'I20260001')
+  const invalidPeople = []
+  for (const value of ['M20260001X', 'I2026000', 'D2600001', '20260001', 'I 20260001']) invalidPeople.push(`${value}: ${(await people(value)).status}`)
+  record('M14c', 'GET /api/people con matrículas inválidas (y la vieja D26…): HTTP 404', invalidPeople.join(' · '), invalidPeople.every((t) => t.endsWith(': 404')))
+
+  // K6: el Google Form avisa el formato (el backend decide).
+  const numberItem = simulated.sequence.find((item) => item.kind === 'question' && item.title === 'Matrícula')
+  const formPattern = numberItem?.validation?.pattern ? new RegExp(numberItem.validation.pattern) : null
+  const accepts = ['I21500123', 'i215001234', ' I21500123 ', 'N24999002'].every((v) => formPattern?.test(v))
+  const rejects = ['D2600001', '21500123', 'I2150012', 'I21500123456', 'I 21500123', '21500123I'].every((v) => !formPattern?.test(v))
+  record('K6', 'formulario: la pregunta Matrícula valida «letra + 8 o 9 dígitos» (acepta minúscula y espacios alrededor) y su ayuda pone el ejemplo I21500123',
+    `patrón «${numberItem?.validation?.pattern}» · acepta válidas: ${accepts} · rechaza inválidas: ${rejects} · ayuda «${numberItem?.validation?.help}»`,
+    accepts && rejects && numberItem?.validation?.help?.includes('I21500123'))
 
 }
 
@@ -629,6 +712,7 @@ function simulateAppsScript() {
         if (key === 'setTitle') return (title) => { item.title = title; return self }
         if (key === 'setRequired') return (required) => { item.required = required; return self }
         if (key === 'setHelpText') return (help) => { item.help = help; return self }
+        if (key === 'setValidation') return (built) => { item.validation = built?.__data ?? null; return self }
         if (key === 'setRows') return (rows) => { item.rows = rows; return self }
         if (key === 'setChoiceValues') return (values) => { item.choices = values.map((value) => ({ value, target: null })); return self }
         if (key === 'createChoice') return (value, target) => ({ value, target: target?.__item ?? target ?? null })
@@ -650,9 +734,21 @@ function simulateAppsScript() {
       return () => form
     },
   })
-  const validation = new Proxy({}, { get: () => () => validation })
+  // Constructor de validación de texto: guarda el patrón y su texto de ayuda (los demás métodos se ignoran).
+  const createTextValidation = () => {
+    const data = {}
+    const builder = new Proxy({}, {
+      get: (_, key) => {
+        if (key === 'requireTextMatchesPattern') return (pattern) => { data.pattern = pattern; return builder }
+        if (key === 'setHelpText') return (help) => { data.help = help; return builder }
+        if (key === 'build') return () => ({ __data: data })
+        return () => builder
+      },
+    })
+    return builder
+  }
   const context = {
-    FormApp: { create: (title) => { formInfo.title = title; return form }, createTextValidation: () => validation, PageNavigationType: { SUBMIT: 'SUBMIT', CONTINUE: 'CONTINUE' } },
+    FormApp: { create: (title) => { formInfo.title = title; return form }, createTextValidation, PageNavigationType: { SUBMIT: 'SUBMIT', CONTINUE: 'CONTINUE' } },
     Logger: { log: () => {} },
   }
   vm.runInNewContext(`${source}\ncrearFormularioTamizaje();`, context)
@@ -679,7 +775,7 @@ try {
     psql(`DELETE FROM screening_imports WHERE id IN (${ids})`)
   }
   if (manualAssessmentId) psql(`DELETE FROM student_assessments WHERE id = '${manualAssessmentId}' AND notes = 'PRUEBA AUTOMÁTICA ${RUN}'`)
-  const fakeIds = psql(`SELECT string_agg(quote_literal(person_id::text), ',') FROM students WHERE student_number LIKE 'ZZT${RUN}%'`)
+  const fakeIds = psql(`SELECT string_agg(quote_literal(person_id::text), ',') FROM students WHERE ${OURS_SQL}`)
   if (fakeIds) {
     psql(`DELETE FROM students WHERE person_id::text IN (${fakeIds})`)
     psql(`DELETE FROM people WHERE id::text IN (${fakeIds}) AND institutional_email LIKE '%@prueba-tamizaje.example'`)

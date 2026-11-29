@@ -62,7 +62,7 @@ El servicio **compone** consultas que ya existen:
 
 ```json
 {
-  "student": { "studentId": "…", "studentNumber": "D2600005", "fullName": "…", "programName": "…", "institutionalEmail": "…", "latestSemester": "2026-2" },
+  "student": { "studentId": "…", "studentNumber": "E25999005", "fullName": "…", "programName": "…", "institutionalEmail": "…", "latestSemester": "2026-2" },
   "classification": { "...": "el mismo StudentClassification de la Fase 4" },
   "hasCriticalAlert": true,
   "timeline": [
@@ -203,7 +203,7 @@ Además se vuelven a correr `screenings-cases.mjs` (65) y `classification-cases.
   - "Volver a Tamizajes" conserva los filtros.
   - La alerta crítica tiene `role="alert"` y no tiene botón de cerrar.
 - **PDF:** jsPDF 4.2.1, que se descarga solo al exportar (archivo aparte).
-  - Archivos de prueba: `expediente-D2600005-2026-11-27.pdf` (1 página) y `expediente-M20260001-2026-11-27.pdf` (2 páginas).
+  - Archivos de prueba: `expediente-E25999005-2026-11-27.pdf` (1 página) y `expediente-I20260001-2026-11-27.pdf` (2 páginas).
   - Cada página lleva el pie y "Página N de M".
   - Las alertas van al inicio, en un recuadro rojo. El texto queda dentro del recuadro y no se encima con el pie.
   - El rojo es el `--color-danger-strong` del tema claro, aunque la pantalla esté en oscuro.

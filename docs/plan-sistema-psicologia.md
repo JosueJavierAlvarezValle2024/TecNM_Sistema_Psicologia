@@ -942,6 +942,10 @@ El repositorio tiene reglas estrictas que **debemos respetar**:
   - el título del formulario (hoy "Tamizaje socioemocional — Departamento de Psicología TecNM Monclova");
   - si la sección de identificación debe ir al inicio o al final;
   - si se quita la línea "Población: …" de cada sección, como se hizo (dato del instrumento, no instrucción para el alumno), o se vuelve a mostrar.
+- [ ] **Regla de matrícula (27/nov/2026, `specs/student-number.spec.md`).**
+  - Una letra (la de la carrera) seguida de 8 o 9 dígitos, como `I21500123`. El sistema la normaliza y rechaza las que no cumplen. No se verifica que la letra coincida con la carrera.
+  - Catálogo de letras de referencia: N Industrial, I Informática, G Gestión Empresarial, M Mecánica, H Energías Renovables y E Electrónica. **No está confirmado por el departamento que la lista esté completa**; solo se usa para datos de prueba y documentación.
+  - El campus no tiene Ingeniería en Sistemas Computacionales: se eliminó de los datos (migración 006 y seed).
 - [ ] **Texto de la introducción del formulario (provisional).** Texto actual, pendiente de validación del departamento: «Este cuestionario es del Departamento de Psicología del TecNM Campus Monclova. Nos ayuda a conocer cómo te encuentras, para ofrecerte apoyo a tiempo si lo necesitas. Tus respuestas son confidenciales: solo las lee el personal de psicología del departamento. Si tus respuestas indican que podrías necesitar apoyo, el Departamento de Psicología se pondrá en contacto contigo. No es un examen: no hay respuestas buenas ni malas. Es un tamizaje; sus resultados no constituyen un diagnóstico.» Mientras no se valide, el formulario muestra la nota "[Texto provisional, pendiente de validación del Departamento de Psicología.]". Confirmar también:
   - quién lee exactamente las respuestas (¿solo psicólogos, o también coordinación o tutores?) y los límites de la confidencialidad;
   - en cuánto tiempo y por qué medio se contacta al alumno;
@@ -956,6 +960,9 @@ Comportamientos que vienen de la plantilla base, no de nuestros módulos. Se dej
 - **El modo claro u oscuro no se recuerda al recargar (27/nov/2026).** `frontend/src/shared/composables/useTheme.ts` arranca siempre con la preferencia del sistema operativo (`prefers-color-scheme`) y el interruptor "Modo oscuro" solo cambia el tema en memoria. Si el equipo está en modo oscuro y el usuario elige claro, al recargar la página vuelve a oscuro (y al revés). Pasa en todas las pantallas (comprobado en Panel, Agenda y Tamizajes). Es el comportamiento documentado en `useTheme-spec.md` ("Recargar aplicación vuelve a preferencia del sistema"; "Persistencia de preferencia queda fuera de alcance actual").
   - **Decisión:** se deja como está; no se modifica `useTheme.ts`.
   - **Sugerencia para el docente:** guardar la elección en `localStorage` y usar la preferencia del sistema solo si el usuario nunca ha elegido (unas 5 líneas en `useTheme.ts` y su spec).
+- **Seed con una carrera que no existe en el campus (27/nov/2026).** `seed-development.sql` creaba "Ingeniería en Sistemas Computacionales" (ISC) y ponía en ella a los alumnos demo `M20260001`, `M20240006` y `M20220002`.
+  - **Decisión:** se cambió el seed. Los alumnos pasan a Ingeniería Informática como `I20260001`, `I20240006` y `I20220002`, sin la carrera ISC. El título profesional de Alex Moreno pasa a Ingeniería Informática.
+  - **Para comentar con el docente:** la lista completa de cambios a archivos de la plantilla está en `specs/student-number.spec.md`.
 
 ---
 

@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using TecNM.Api.Core.Entities;
+using TecNM.Api.Core.Rules;
 using TecNM.Api.Data;
 using TecNM.Api.Modules.Appointments;
 using TecNM.Api.Modules.Instruments;
@@ -134,6 +135,10 @@ public sealed partial class ScreeningImportService(TecNMDbContext dbContext, Sco
         if (newRows.Count == 0) return ServiceResult<ImportPreview>.Ok(ToPreview(analysis, null, null, 0));
 
         var newStudents = newRows.Where(row => row.NewStudent is not null).Select(row => row.NewStudent!).Distinct().ToList();
+        // Defensa: ningún alumno se crea con una matrícula fuera de la regla (el análisis ya marcó esas filas como error).
+        var invalidNumber = newStudents.FirstOrDefault(student => !StudentNumbers.IsValid(student.StudentNumber));
+        if (invalidNumber is not null)
+            return ServiceResult<ImportPreview>.Invalid(StudentNumbers.InvalidMessage(invalidNumber.StudentNumber));
         var import = new ScreeningImport
         {
             Id = Guid.NewGuid(),
@@ -344,7 +349,9 @@ public sealed partial class ScreeningImportService(TecNMDbContext dbContext, Sco
         string Id(SubmissionRow row, IdField field) => map.Identity.TryGetValue(field, out var index) ? Cell(row, index) : string.Empty;
 
         // Búsquedas en bloque (no una consulta por fila).
-        var numbers = table.Rows.Select(row => Id(row, IdField.StudentNumber).ToUpperInvariant()).Where(value => value.Length > 0).Distinct().ToList();
+        // Regla de matrícula (StudentNumbers): se normaliza antes de buscar y de deduplicar; solo se buscan las válidas.
+        var numbers = table.Rows.Select(row => StudentNumbers.Normalize(Id(row, IdField.StudentNumber)))
+            .Where(StudentNumbers.IsValid).Distinct().ToList();
         var existing = await dbContext.Students.AsNoTracking().Include(item => item.Person)
             .Where(item => numbers.Contains(item.StudentNumber)).ToDictionaryAsync(item => item.StudentNumber, cancellationToken);
         var existingIds = existing.Values.Select(item => item.PersonId).ToList();
@@ -369,7 +376,8 @@ public sealed partial class ScreeningImportService(TecNMDbContext dbContext, Sco
         {
             var plan = new RowPlan { Row = row.RowNumber };
             analysis.Rows.Add(plan);
-            var number = Id(row, IdField.StudentNumber).ToUpperInvariant();
+            var number = StudentNumbers.Normalize(Id(row, IdField.StudentNumber));
+            var validNumber = StudentNumbers.IsValid(number);
             var first = Id(row, IdField.FirstName);
             var last = Id(row, IdField.LastName);
             var second = Id(row, IdField.SecondLastName);
@@ -379,7 +387,8 @@ public sealed partial class ScreeningImportService(TecNMDbContext dbContext, Sco
 
             var hasTimestamp = TryParseTimestamp(Id(row, IdField.Timestamp), out var submittedAt);
             if (hasTimestamp) plan.SubmittedAt = submittedAt;
-            existing.TryGetValue(number, out var student);
+            Student? student = null;
+            if (validNumber) existing.TryGetValue(number, out student);
 
             // Ya importada antes: no se toca ni se revisa de nuevo (su alerta ya está guardada).
             if (hasTimestamp && student is not null && existingKeys.Contains((student.PersonId, submittedAt)))
@@ -392,7 +401,7 @@ public sealed partial class ScreeningImportService(TecNMDbContext dbContext, Sco
 
             if (!hasTimestamp) plan.Errors.Add($"Marca temporal inválida: «{Id(row, IdField.Timestamp)}». Se espera dd/mm/aaaa hh:mm:ss.");
             if (number.Length == 0) plan.Errors.Add("Falta la matrícula.");
-            else if (number.Length > 20) plan.Errors.Add("La matrícula no puede exceder 20 caracteres.");
+            else if (!validNumber) plan.Errors.Add(StudentNumbers.InvalidMessage(number));
             if (first.Length == 0) plan.Errors.Add("Falta el nombre.");
             if (last.Length == 0) plan.Errors.Add("Falta el apellido paterno.");
             if (first.Length > 100 || last.Length > 100 || second.Length > 100) plan.Errors.Add("Un nombre o apellido excede 100 caracteres.");
@@ -414,7 +423,7 @@ public sealed partial class ScreeningImportService(TecNMDbContext dbContext, Sco
                 if (first.Length > 0 && last.Length > 0 && !SameName(student.Person, first, last, second))
                     plan.Errors.Add($"La matrícula {number} pertenece a otro alumno.");
             }
-            else if (number.Length > 0 && first.Length > 0 && last.Length > 0)
+            else if (validNumber && first.Length > 0 && last.Length > 0)
             {
                 // Alumno nuevo: se registrará al confirmar (persona + alumno, sin cuenta de usuario).
                 if (newStudents.TryGetValue(number, out var planned))
@@ -448,7 +457,7 @@ public sealed partial class ScreeningImportService(TecNMDbContext dbContext, Sco
                 }
             }
 
-            if (hasTimestamp && number.Length > 0)
+            if (hasTimestamp && validNumber)
             {
                 if (seenKeys.TryGetValue((number, submittedAt), out var firstRow))
                     plan.Errors.Add($"Fila duplicada en el archivo (misma matrícula y marca temporal que la fila {firstRow}).");
