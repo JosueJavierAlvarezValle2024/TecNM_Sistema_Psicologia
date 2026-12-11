@@ -5,15 +5,12 @@
 | Campo | Dato |
 | --- | --- |
 | Materia | Fundamentos GI |
-| Clave de la materia | [completar] |
-| Docente | [completar] |
-| Grupo / semestre | [completar] |
 | Proyecto | Sistema de Psicología: agenda, tamizaje socioemocional, clasificación por grupo de atención y expediente del alumno |
 | Institución | Tecnológico Nacional de México (TecNM) Campus Monclova |
 | Área usuaria | Departamento de Psicología |
 | Autor | Josue Alvarez |
 | Marco de referencia | ITIL v4 |
-| Fecha | [completar] |
+| Fecha | Diciembre de 2026 |
 
 > **Cómo leer este documento.** Cada mecanismo se marca como:
 > - **Implementado hoy:** existe en el repositorio y se puede comprobar.
@@ -55,11 +52,11 @@ En ITIL v4 el **valor** se crea junto con el consumidor. Para eso, el servicio d
 
 ### 2.1 Catálogo de servicios
 
-Horario de atención del Departamento de Psicología: [completar]. Técnicamente, el servicio está disponible mientras el equipo que ejecuta Docker esté encendido.
+Horario de atención del Departamento de Psicología: por definir con el Departamento. Técnicamente, el servicio está disponible mientras el equipo que ejecuta Docker esté encendido.
 
 | ID | Servicio | Usuarios | Horario | Dependencias críticas |
 | --- | --- | --- | --- | --- |
-| SRV-01 | **Autenticación y roles**: inicio y cierre de sesión, sesión de 8 h y acceso por rol (`/api/auth/*`). | Todos los roles | Horario de atención [completar] | Contenedores `backend` y `db`. Certificados en `.docker/certs`. Secretos en `.env` (`TECNM_JWT_SECRET`, `TECNM_DB_PASSWORD`). |
+| SRV-01 | **Autenticación y roles**: inicio y cierre de sesión, sesión de 8 h y acceso por rol (`/api/auth/*`). | Todos los roles | Horario de atención (por definir con el Departamento) | Contenedores `backend` y `db`. Certificados en `.docker/certs`. Secretos en `.env` (`TECNM_JWT_SECRET`, `TECNM_DB_PASSWORD`). |
 | SRV-02 | **Agenda y citas**: día y semana, crear cita, cerrarla, y evitar choques de horario del psicólogo y del alumno (`/api/appointments/*`). | Psicólogo | Horario de atención | SRV-01. Base de datos. Zona horaria de la clínica: `America/Monterrey`. |
 | SRV-03 | **Importación de tamizajes**: plantilla CSV, vista previa sin guardar, confirmación incremental, historial de importaciones y regla de matrícula (`/api/screening-imports/*`). | Psicólogo | Horario de atención | SRV-01. **Google Forms y Hojas de cálculo** (servicio externo, cuenta del departamento). CSV de hasta 5 MB. Base de datos. |
 | SRV-04 | **Aplicación de instrumentos en consulta**: GAD-7, PHQ-9A, CRIES-8, ASQ-A y ASSIST-A, con puntaje, nivel de riesgo y alerta crítica calculados en el backend (`/api/instruments`, `/api/assessments/*`). | Psicólogo | Horario de atención | SRV-01. Catálogo de instrumentos en la base. |
@@ -72,7 +69,7 @@ Los valores son **propuestos** para acordarse con el departamento. La columna "M
 
 | Métrica | Valor propuesto | Mecanismo que lo respalda hoy | Estado |
 | --- | --- | --- | --- |
-| **Disponibilidad** | 99 % en el horario de atención [completar horario], medido por mes. | Healthchecks de los tres contenedores, `restart: unless-stopped` y arranque ordenado con `depends_on`. | **Parcial.** Hay recuperación automática ante caídas del proceso, pero **nadie mide la disponibilidad** y el servicio corre en un equipo local (puertos en `127.0.0.1`). Falta un servidor del campus y un monitor externo que consulte `/api/health` y registre las caídas. |
+| **Disponibilidad** | 99 % en el horario de atención (por definir con el Departamento), medido por mes. | Healthchecks de los tres contenedores, `restart: unless-stopped` y arranque ordenado con `depends_on`. | **Parcial.** Hay recuperación automática ante caídas del proceso, pero **nadie mide la disponibilidad** y el servicio corre en un equipo local (puertos en `127.0.0.1`). Falta un servidor del campus y un monitor externo que consulte `/api/health` y registre las caídas. |
 | **Tiempo de respuesta** | Pantallas de consulta (lista, expediente, panel): 2 s o menos en el 95 % de las peticiones. Importación de un CSV de hasta 5 MB: 30 s o menos. | Límites que acotan la carga: paginación de 10 a 50 alumnos, archivo de 5 MB como máximo y rango de agenda de 62 días como máximo. | **No implementado como medición.** No se registran tiempos de respuesta. Falta medir, por ejemplo con el registro de duración de peticiones de ASP.NET Core o con un script de carga. |
 | **RTO** (tiempo para recuperar el servicio) | 4 h hábiles. | <ul><li>Reconstruir un contenedor: `docker compose up -d --build --no-deps <servicio>`.</li><li>Restaurar un respaldo `pg_dump` (procedimiento en 4.2).</li></ul> | **Parcial.** Los pasos existen y una restauración se probó una vez en un contenedor desechable (27/nov/2026, al probar la migración 006). **No se ha ensayado una recuperación completa sobre la base real** ni se ha medido su duración. |
 | **RPO** (pérdida máxima de datos aceptada) | 24 h. | Respaldos con `pg_dump` **manuales**, antes de cada migración y dentro de `scripts/demo/preparar-demo.sh`. Se guardan fuera del repositorio, en `C:\Users\<usuario>\tecnm-backups\`. | **No se cumple hoy.** No hay respaldo periódico: el RPO real es el tiempo desde el último respaldo manual. Falta una tarea programada (Programador de tareas de Windows o `cron`) con `pg_dump`, verificación y retención. |
@@ -240,8 +237,8 @@ Valor de cada punto de decisión:
 | --- | --- | --- |
 | N1 | Psicólogo(a) usuario | Reporta, recarga la página, vuelve a iniciar sesión, reintenta con otro archivo. |
 | N2 | Responsable técnico del sistema (autor del proyecto, Josue Alvarez) | Diagnóstico con los comandos anteriores, corrección, pruebas y cambios. |
-| N3 técnico | Docente responsable de la plantilla base: [completar] | Fallas en archivos compartidos de la plantilla (autenticación, componentes, `seed-development.sql`). |
-| N3 funcional | Jefatura del Departamento de Psicología: [completar] | Decisiones clínicas: reglas de clasificación, protocolo de alertas, textos del formulario. |
+| N3 técnico | Docente responsable de la plantilla base | Fallas en archivos compartidos de la plantilla (autenticación, componentes, `seed-development.sql`). |
+| N3 funcional | Jefatura del Departamento de Psicología | Decisiones clínicas: reglas de clasificación, protocolo de alertas, textos del formulario. |
 
 ### 4.2 Gestión de cambios
 
